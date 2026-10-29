@@ -21,6 +21,7 @@ import {
 import { StatusBadge } from "../../../shared/ui/status-badge/StatusBadge";
 import { ApiRequestError } from "../../../shared/api/client";
 import PageStateCard from "../../../shared/ui/error-card/PageStateCard";
+import { useCurrency } from "../../../shared/currency/CurrencyContext";
 import styles from "./PortfoliosPage.module.css";
 
 interface PortfolioHistoryPoint {
@@ -41,18 +42,19 @@ const formatDate = (date: string): string => {
       });
 };
 
-const formatPrice = (price: number): string =>
-  `${price.toLocaleString("ru-RU", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} ₽`;
-
 const getErrorMessage = (error: unknown): string =>
   error instanceof ApiRequestError
     ? error.serverMessage || error.message
     : error instanceof Error
       ? error.message
       : "Не удалось загрузить данные";
+
+const TYPE_LABELS: Record<string, string> = {
+  lse: "Люблянская биржа",
+  wb: "Венская биржа",
+  sg: "Швейцарская биржа",
+  me: "Московская биржа",
+};
 
 const PortfoliosPage = () => {
   const { hasCompleteProfile, isAuthenticated, login } = useAuth();
@@ -61,6 +63,7 @@ const PortfoliosPage = () => {
   const { showToast } = useToast();
   const { portfolios, isLoading, error, reload } =
     useMyPortfolios(isAuthenticated);
+  const { selectedCurrency, rates } = useCurrency();
 
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [portfolioBonds, setPortfolioBonds] = useState<BondView[]>([]);
@@ -70,7 +73,10 @@ const PortfoliosPage = () => {
     null,
   );
 
-  // Флаг для отмены устаревших запросов
+  const [portfoliosPreview, setPortfoliosPreview] = useState<
+    Record<number, { value: number; yield: number; count: number }>
+  >({});
+
   const requestIdRef = useRef(0);
 
   const selectedPortfolioId = useMemo(() => {
@@ -82,7 +88,77 @@ const PortfoliosPage = () => {
     portfolios.find((portfolio) => portfolio.id === selectedPortfolioId) ??
     null;
 
-  // ==================== ЗАГРУЗКА ДЕТАЛЕЙ ПОРТФЕЛЯ ====================
+  const formatPrice = useCallback(
+    (priceInRub: number): string => {
+      if (priceInRub === null || priceInRub === undefined) return "—";
+      const rate = rates[selectedCurrency] || 1;
+      const converted = priceInRub / rate;
+      return `${converted.toLocaleString("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })} ${selectedCurrency}`;
+    },
+    [rates, selectedCurrency],
+  );
+
+  // ==================== ЗАГРУЗКА ПРЕВЬЮ ДЛЯ ВСЕХ КАРТОЧЕК ====================
+  useEffect(() => {
+    if (portfolios.length === 0) return;
+
+    let isCurrent = true;
+    Promise.allSettled(
+      portfolios.map(async (p) => {
+        const [historyResult, bondsResult] = await Promise.allSettled([
+          getPortfolioHistory(p.id),
+          getBondsInfo(),
+        ]);
+
+        let value = 0;
+        let yieldVal = 0;
+        let count = 0;
+
+        if (
+          historyResult.status === "fulfilled" &&
+          historyResult.value.length > 0
+        ) {
+          const sorted = [...historyResult.value].sort((a, b) =>
+            a.dateSavePortfolioUser.localeCompare(b.dateSavePortfolioUser),
+          );
+          const latest = sorted[sorted.length - 1];
+          value = Number(latest.totalValue);
+          yieldVal = Number(latest.totalYield);
+        }
+
+        if (bondsResult.status === "fulfilled") {
+          const bonds = bondsResult.value.bondsByTable.filter(
+            (b) => b.bond?.portfoliosId === p.id,
+          );
+          count = bonds.length;
+        }
+
+        return { id: p.id, value, yield: yieldVal, count };
+      }),
+    ).then((results) => {
+      if (!isCurrent) return;
+      const preview: Record<
+        number,
+        { value: number; yield: number; count: number }
+      > = {};
+      results.forEach((res) => {
+        if (res.status === "fulfilled") {
+          const { id, value, yield: y, count } = res.value;
+          preview[id] = { value, yield: y, count };
+        }
+      });
+      setPortfoliosPreview(preview);
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [portfolios]);
+
+  // ==================== ЗАГРУЗКА ДЕТАЛЕЙ ВЫБРАННОГО ПОРТФЕЛЯ ====================
   const loadPortfolioDetails = useCallback(async (portfolioId: number) => {
     const currentRequestId = ++requestIdRef.current;
 
@@ -98,7 +174,6 @@ const PortfoliosPage = () => {
         getBondsInfo(),
       ]);
 
-      // Если пока запрос выполнялся, пользователь выбрал другой портфель — игнорируем результат
       if (currentRequestId !== requestIdRef.current) return;
 
       const errors: string[] = [];
@@ -168,7 +243,6 @@ const PortfoliosPage = () => {
     }
   };
 
-  // ==================== ПОВТОРНАЯ ЗАГРУЗКА ПОРТФЕЛЕЙ ====================
   const handleRetryPortfolios = () => {
     try {
       reload();
@@ -182,7 +256,6 @@ const PortfoliosPage = () => {
     }
   };
 
-  // ==================== ВЫЧИСЛЕНИЯ ДЛЯ ДЕТАЛЕЙ ====================
   const selectedHistory =
     history.find((point) => point.date === selectedHistoryDate) ??
     history.at(-1) ??
@@ -215,7 +288,12 @@ const PortfoliosPage = () => {
     {
       key: "price",
       title: "Цена",
-      render: (bond) => `${formatBondNumber(bond.price)} ${bond.currency}`,
+      render: (bond) => {
+        const fromRate = rates[bond.currency || "RUB"] || 1;
+        const toRate = rates[selectedCurrency] || 1;
+        const converted = (bond.price * fromRate) / toRate;
+        return `${formatBondNumber(converted)} ${selectedCurrency}`;
+      },
     },
     {
       key: "yield",
@@ -234,7 +312,6 @@ const PortfoliosPage = () => {
     },
   ];
 
-  // ==================== ПРОВЕРКИ ДОСТУПА ====================
   if (!isAuthenticated) {
     return (
       <div className={styles.portfoliosPage}>
@@ -263,7 +340,6 @@ const PortfoliosPage = () => {
     );
   }
 
-  // ==================== ОСНОВНОЙ РЕНДЕР ====================
   return (
     <div className={styles.portfoliosPage}>
       <div className={styles.pageHeader}>
@@ -308,34 +384,64 @@ const PortfoliosPage = () => {
         />
       ) : (
         <section className={styles.portfoliosSection}>
-          <h2 className={styles.sectionTitle}>
-            Мои портфели ({portfolios.length})
-          </h2>
           <div className={styles.portfolioGrid}>
-            {portfolios.map((portfolio) => (
-              <article
-                key={portfolio.id}
-                className={`${styles.portfolioItem} ${
-                  selectedPortfolioId === portfolio.id
-                    ? styles.portfolioItemSelected
-                    : ""
-                }`}
-              >
-                <h3>{portfolio.name}</h3>
-                <p>ID портфеля: {portfolio.id}</p>
-                <button
-                  className={styles.metadataButton}
+            {portfolios.map((portfolio) => {
+              const preview = portfoliosPreview[portfolio.id] || {
+                value: 0,
+                yield: 0,
+                count: 0,
+              };
+              const isSelected = selectedPortfolioId === portfolio.id;
+
+              return (
+                <article
+                  key={portfolio.id}
+                  className={`${styles.portfolioItem} ${
+                    isSelected ? styles.portfolioItemSelected : ""
+                  }`}
                   onClick={() =>
                     updateParams({ portfolioId: String(portfolio.id) })
                   }
-                  aria-expanded={selectedPortfolioId === portfolio.id}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      updateParams({ portfolioId: String(portfolio.id) });
+                    }
+                  }}
                 >
-                  {selectedPortfolioId === portfolio.id
-                    ? "Открыт"
-                    : "История и состав"}
-                </button>
-              </article>
-            ))}
+                  <div className={styles.portfolioCardHeader}>
+                    <h3>{portfolio.name}</h3>
+                    <span className={styles.portfolioType}>
+                      {portfolio.type
+                        ? TYPE_LABELS[portfolio.type] || portfolio.type
+                        : "Не указан"}
+                    </span>
+                  </div>
+
+                  <div className={styles.portfolioCardStats}>
+                    <div>
+                      <span>Стоимость</span>
+                      <strong>{formatPrice(preview.value)}</strong>
+                    </div>
+                    <div>
+                      <span>Доходность</span>
+                      <div className={styles.portfolioYieldBadge}>
+                        <StatusBadge
+                          variantType="yield"
+                          value={preview.yield}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <span>Облигаций</span>
+                      <strong>{preview.count}</strong>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
