@@ -6,7 +6,10 @@ import { useUrlQuery } from "../../../shared/lib/routing/useUrlQuery";
 import { useMyPortfolios } from "../../../entities/portfolio/model/useMyPortfolios";
 import { useToast } from "../../../shared/notifications/ToastContext";
 import { getBondsInfo } from "../../../entities/bond/api/bondsApi";
-import { getPortfolioHistory } from "../../../entities/portfolio/api/portfoliosApi";
+import {
+  getPortfolioHistory,
+  savePortfolio,
+} from "../../../entities/portfolio/api/portfoliosApi";
 import { PortfolioHistoryDto } from "../../../entities/portfolio/model/api-types";
 import { BondView } from "../../../entities/bond/model/bonds";
 import {
@@ -22,6 +25,7 @@ import { StatusBadge } from "../../../shared/ui/status-badge/StatusBadge";
 import { ApiRequestError } from "../../../shared/api/client";
 import PageStateCard from "../../../shared/ui/error-card/PageStateCard";
 import { useCurrency } from "../../../shared/currency/CurrencyContext";
+import { CreatePortfolioModal } from "../../../features/portfolio/create/ui/CreatePortfolioModal";
 import styles from "./PortfoliosPage.module.css";
 
 interface PortfolioHistoryPoint {
@@ -76,6 +80,10 @@ const PortfoliosPage = () => {
   const [portfoliosPreview, setPortfoliosPreview] = useState<
     Record<number, { value: number; yield: number; count: number }>
   >({});
+
+  // Состояния для модалки создания
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
 
   const requestIdRef = useRef(0);
 
@@ -256,6 +264,33 @@ const PortfoliosPage = () => {
     }
   };
 
+  // Обработчик создания портфеля
+  const handleCreatePortfolio = async (data: {
+    name: string;
+    description: string;
+    type: any; // PortfolioType
+  }) => {
+    setIsCreating(true);
+    try {
+      await savePortfolio(null, {
+        name: data.name,
+        description: data.description,
+        type: data.type,
+      });
+      showToast("Успех", "Портфель успешно создан", "success");
+      setIsCreateModalOpen(false);
+      reload(); // Перезагружаем список портфелей
+    } catch (err: any) {
+      showToast(
+        "Ошибка",
+        err.message || "Не удалось создать портфель",
+        "danger",
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
   const selectedHistory =
     history.find((point) => point.date === selectedHistoryDate) ??
     history.at(-1) ??
@@ -348,15 +383,10 @@ const PortfoliosPage = () => {
         </div>
         <button
           className={styles.createPortfolioButton}
-          onClick={() =>
-            showToast(
-              "Недоступно",
-              "Сервер пока не предоставляет API для создания портфеля.",
-              "info",
-            )
-          }
+          onClick={() => setIsCreateModalOpen(true)} // <-- Открываем модалку
+          disabled={isCreating}
         >
-          + Создать портфель
+          {isCreating ? "Создание..." : "+ Создать портфель"}
         </button>
       </div>
 
@@ -448,6 +478,7 @@ const PortfoliosPage = () => {
 
       {selectedPortfolio && (
         <section className={styles.portfolioDetails}>
+          {/* ... (детали портфеля без изменений, с табами) ... */}
           <div className={styles.portfolioDetailsHeader}>
             <div>
               <h2 className={styles.sectionTitle}>{selectedPortfolio.name}</h2>
@@ -602,6 +633,14 @@ const PortfoliosPage = () => {
           )}
         </section>
       )}
+
+      {/* Модалка создания портфеля */}
+      <CreatePortfolioModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreate={handleCreatePortfolio}
+        existingNames={portfolios.map((p) => p.name)}
+      />
     </div>
   );
 };
