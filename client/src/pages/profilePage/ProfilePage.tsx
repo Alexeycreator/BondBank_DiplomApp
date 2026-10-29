@@ -11,27 +11,41 @@ import {
 
 // Функция для форматирования телефона
 const formatPhoneNumber = (value: string): string => {
-  const digits = value.replace(/\D/g, "");
-  const limitedDigits = digits.slice(0, 11);
+  // Оставляем только цифры
+  let digits = value.replace(/\D/g, "");
 
-  if (limitedDigits.length === 0) return "";
+  // Если пусто — возвращаем пустую строку
+  if (!digits) return "";
 
-  const isEight = limitedDigits[0] === "8";
-  const isSeven = limitedDigits[0] === "7";
-
-  let formatted = "";
-
-  if (isEight || isSeven) {
-    formatted = `+7`;
-    if (limitedDigits.length > 1) formatted += ` (${limitedDigits.slice(1, 4)}`;
-    if (limitedDigits.length > 4) formatted += `) ${limitedDigits.slice(4, 7)}`;
-    if (limitedDigits.length > 7) formatted += `-${limitedDigits.slice(7, 9)}`;
-    if (limitedDigits.length > 9) formatted += `-${limitedDigits.slice(9, 11)}`;
+  // Обработка начала ввода:
+  // Если пользователь ввел 7 или 8, запоминаем это как первую цифру
+  // (Остальные будут отброшены, если их больше 11)
+  let prefix = "";
+  if (digits[0] === "7" || digits[0] === "8") {
+    prefix = digits[0];
+    digits = digits.slice(1);
   } else {
-    formatted = `+7 (${limitedDigits.slice(0, 3)}`;
-    if (limitedDigits.length > 3) formatted += `) ${limitedDigits.slice(3, 6)}`;
-    if (limitedDigits.length > 6) formatted += `-${limitedDigits.slice(6, 8)}`;
-    if (limitedDigits.length > 8) formatted += `-${limitedDigits.slice(8, 10)}`;
+    // Если начал вводить не с 7/8, считаем, что это код без префикса,
+    // автоматически подставляем +7 (или 8, если так удобнее)
+    prefix = "+7";
+  }
+
+  // Ограничиваем до 10 цифр (после префикса)
+  digits = digits.slice(0, 10);
+
+  let formatted = prefix;
+
+  if (digits.length > 0) {
+    formatted += ` (${digits.slice(0, 3)}`;
+  }
+  if (digits.length > 3) {
+    formatted += `) ${digits.slice(3, 6)}`;
+  }
+  if (digits.length > 6) {
+    formatted += `-${digits.slice(6, 8)}`;
+  }
+  if (digits.length > 8) {
+    formatted += `-${digits.slice(8, 10)}`;
   }
 
   return formatted;
@@ -93,7 +107,7 @@ const ProfilePage = () => {
           firstName: data.firstName || "",
           middleName: data.surName || "",
           email: data.emailAddress || "",
-          phone: data.phoneNumber || "",
+          phone: data.phoneNumber ? formatPhoneNumber(data.phoneNumber) : "",
         });
 
         const [passportResult, snilsResult] = await Promise.allSettled([
@@ -164,7 +178,7 @@ const ProfilePage = () => {
       isMountedRef.current = false;
     };
   }, []); // Пустой массив зависимостей — эффект сработает 1 раз
-
+  
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatPhoneNumber(e.target.value);
     setFormData({ ...formData, phone: formatted });
