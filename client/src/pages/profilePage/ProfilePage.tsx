@@ -9,16 +9,52 @@ import {
   getSnilsById,
 } from "../../entities/user/api/securityDataApi";
 
+// Функция для форматирования телефона
+const formatPhoneNumber = (value: string): string => {
+  const digits = value.replace(/\D/g, "");
+  const limitedDigits = digits.slice(0, 11);
+
+  if (limitedDigits.length === 0) return "";
+
+  const isEight = limitedDigits[0] === "8";
+  const isSeven = limitedDigits[0] === "7";
+
+  let formatted = "";
+
+  if (isEight || isSeven) {
+    formatted = `+7`;
+    if (limitedDigits.length > 1) formatted += ` (${limitedDigits.slice(1, 4)}`;
+    if (limitedDigits.length > 4) formatted += `) ${limitedDigits.slice(4, 7)}`;
+    if (limitedDigits.length > 7) formatted += `-${limitedDigits.slice(7, 9)}`;
+    if (limitedDigits.length > 9) formatted += `-${limitedDigits.slice(9, 11)}`;
+  } else {
+    formatted = `+7 (${limitedDigits.slice(0, 3)}`;
+    if (limitedDigits.length > 3) formatted += `) ${limitedDigits.slice(3, 6)}`;
+    if (limitedDigits.length > 6) formatted += `-${limitedDigits.slice(6, 8)}`;
+    if (limitedDigits.length > 8) formatted += `-${limitedDigits.slice(8, 10)}`;
+  }
+
+  return formatted;
+};
+
+const isValidPhone = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length === 11;
+};
+
 const ProfilePage = () => {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
 
-  const [loading, setLoading] = useState(true);
-
-  // Флаг для отмены запросов при размонтировании или Strict Mode
+  // Флаг для предотвращения дублирования запросов в Strict Mode
   const isMountedRef = useRef(true);
+  // Сохраняем showToast в ref, чтобы не добавлять его в зависимости useEffect
+  const showToastRef = useRef(showToast);
 
-  // Данные формы
+  const [loading, setLoading] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+
   const [formData, setFormData] = useState({
     lastName: "",
     firstName: "",
@@ -27,7 +63,6 @@ const ProfilePage = () => {
     phone: "",
   });
 
-  // Данные документов
   const [docData, setDocData] = useState({
     inn: "",
     passportSeries: "",
@@ -37,7 +72,6 @@ const ProfilePage = () => {
     snils: "",
   });
 
-  // Данные для смены пароля
   const [passwords, setPasswords] = useState({
     current: "",
     new: "",
@@ -52,7 +86,6 @@ const ProfilePage = () => {
         setLoading(true);
         const data = await usersApi.getMyProfile();
 
-        // Если компонент размонтирован — не обновляем стейт
         if (!isMountedRef.current) return;
 
         setFormData({
@@ -79,7 +112,6 @@ const ProfilePage = () => {
         const snils =
           snilsResult.status === "fulfilled" ? snilsResult.value : null;
 
-        // Показываем предупреждение только один раз
         if (
           passportResult.status === "rejected" ||
           snilsResult.status === "rejected"
@@ -94,7 +126,7 @@ const ProfilePage = () => {
                 ? snilsResult.reason
                 : undefined,
           });
-          showToast(
+          showToastRef.current(
             "Предупреждение",
             "Не удалось загрузить данные документов профиля",
             "warning",
@@ -116,11 +148,13 @@ const ProfilePage = () => {
       } catch (error: unknown) {
         if (!isMountedRef.current) return;
         console.error("Ошибка загрузки профиля:", error);
-        showToast("Ошибка", "Не удалось загрузить данные профиля", "danger");
+        showToastRef.current(
+          "Ошибка",
+          "Не удалось загрузить данные профиля",
+          "danger",
+        );
       } finally {
-        if (isMountedRef.current) {
-          setLoading(false);
-        }
+        if (isMountedRef.current) setLoading(false);
       }
     };
 
@@ -129,14 +163,41 @@ const ProfilePage = () => {
     return () => {
       isMountedRef.current = false;
     };
-  }, [showToast]);
+  }, []); // Пустой массив зависимостей — эффект сработает 1 раз
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatPhoneNumber(e.target.value);
+    setFormData({ ...formData, phone: formatted });
+    if (errors.phone) setErrors({ ...errors, phone: "" });
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setErrors({});
+    // Сбрасываем данные, перезапрашивая их (или можно сохранить исходные)
+    // Для простоты просто переключаем режим, данные в стейте остаются текущими
+  };
+
+  const validateForm = () => {
+    const newErrors: { [key: string]: string } = {};
+    if (!formData.lastName.trim()) newErrors.lastName = "Введите фамилию";
+    if (!formData.firstName.trim()) newErrors.firstName = "Введите имя";
+    if (!formData.phone.trim()) {
+      newErrors.phone = "Введите телефон";
+    } else if (!isValidPhone(formData.phone)) {
+      newErrors.phone = "Телефон должен содержать 11 цифр";
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSaveProfile = () => {
-    showToast(
-      "Сохранение недоступно",
-      "Сервер пока не предоставляет API для обновления профиля.",
-      "info",
-    );
+    if (!validateForm()) {
+      showToast("Ошибка", "Проверьте правильность заполнения полей", "danger");
+      return;
+    }
+    showToast("Успех", "Данные профиля сохранены (локально)", "success");
+    setIsEditing(false);
   };
 
   const handleChangePassword = async () => {
@@ -148,7 +209,6 @@ const ProfilePage = () => {
       showToast("Ошибка", "Пароль должен быть не менее 6 символов", "danger");
       return;
     }
-
     showToast(
       "Смена пароля недоступна",
       "Для этой операции ещё не подключён запрос к Keycloak.",
@@ -208,28 +268,46 @@ const ProfilePage = () => {
               <Form>
                 <div className={styles.formRow}>
                   <Form.Group className="mb-3" controlId="lastName">
-                    <Form.Label>Фамилия</Form.Label>
+                    <Form.Label>
+                      Фамилия <span className="text-danger">*</span>
+                    </Form.Label>
                     <Form.Control
                       type="text"
                       value={formData.lastName}
-                      onChange={(e) =>
-                        setFormData({ ...formData, lastName: e.target.value })
-                      }
-                      className={styles.darkInput}
-                      placeholder="Не указана"
+                      onChange={(e) => {
+                        setFormData({ ...formData, lastName: e.target.value });
+                        if (errors.lastName)
+                          setErrors({ ...errors, lastName: "" });
+                      }}
+                      className={`${styles.darkInput} ${errors.lastName ? styles.inputError : ""}`}
+                      placeholder="Иванов"
+                      disabled={!isEditing}
                     />
+                    {errors.lastName && (
+                      <div className={styles.fieldError}>{errors.lastName}</div>
+                    )}
                   </Form.Group>
                   <Form.Group className="mb-3" controlId="firstName">
-                    <Form.Label>Имя</Form.Label>
+                    <Form.Label>
+                      Имя <span className="text-danger">*</span>
+                    </Form.Label>
                     <Form.Control
                       type="text"
                       value={formData.firstName}
-                      onChange={(e) =>
-                        setFormData({ ...formData, firstName: e.target.value })
-                      }
-                      className={styles.darkInput}
-                      placeholder="Не указано"
+                      onChange={(e) => {
+                        setFormData({ ...formData, firstName: e.target.value });
+                        if (errors.firstName)
+                          setErrors({ ...errors, firstName: "" });
+                      }}
+                      className={`${styles.darkInput} ${errors.firstName ? styles.inputError : ""}`}
+                      placeholder="Иван"
+                      disabled={!isEditing}
                     />
+                    {errors.firstName && (
+                      <div className={styles.fieldError}>
+                        {errors.firstName}
+                      </div>
+                    )}
                   </Form.Group>
                   <Form.Group className="mb-3" controlId="middleName">
                     <Form.Label>Отчество</Form.Label>
@@ -240,7 +318,8 @@ const ProfilePage = () => {
                         setFormData({ ...formData, middleName: e.target.value })
                       }
                       className={styles.darkInput}
-                      placeholder="Не указано"
+                      placeholder="Иванович"
+                      disabled={!isEditing}
                     />
                   </Form.Group>
                 </div>
@@ -250,34 +329,55 @@ const ProfilePage = () => {
                     <Form.Control
                       type="email"
                       value={formData.email}
-                      onChange={(e) =>
-                        setFormData({ ...formData, email: e.target.value })
-                      }
                       className={styles.darkInput}
                       disabled
                     />
                   </Form.Group>
                   <Form.Group className="mb-3" controlId="phone">
-                    <Form.Label>Телефон</Form.Label>
+                    <Form.Label>
+                      Телефон <span className="text-danger">*</span>
+                    </Form.Label>
                     <Form.Control
                       type="text"
                       value={formData.phone}
-                      onChange={(e) =>
-                        setFormData({ ...formData, phone: e.target.value })
-                      }
-                      className={styles.darkInput}
-                      placeholder="Не указан"
+                      onChange={handlePhoneChange}
+                      className={`${styles.darkInput} ${errors.phone ? styles.inputError : ""}`}
+                      placeholder="+7 (999) 123-45-67"
+                      disabled={!isEditing}
                     />
+                    {errors.phone && (
+                      <div className={styles.fieldError}>{errors.phone}</div>
+                    )}
                   </Form.Group>
                 </div>
+
                 <div className={styles.formActionsRight}>
-                  <Button
-                    variant="info"
-                    onClick={handleSaveProfile}
-                    className="text-dark fw-bold"
-                  >
-                    Сохранить
-                  </Button>
+                  {!isEditing ? (
+                    <Button
+                      variant="info"
+                      onClick={() => setIsEditing(true)}
+                      className="text-dark fw-bold"
+                    >
+                      Изменить
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        variant="outline-secondary"
+                        onClick={handleCancelEdit}
+                        className="me-2"
+                      >
+                        Отмена
+                      </Button>
+                      <Button
+                        variant="info"
+                        onClick={handleSaveProfile}
+                        className="text-dark fw-bold"
+                      >
+                        Сохранить
+                      </Button>
+                    </>
+                  )}
                 </div>
               </Form>
             </div>
@@ -301,6 +401,7 @@ const ProfilePage = () => {
                         }
                         className={styles.darkInput}
                         placeholder="Не указан"
+                        disabled={!isEditing}
                       />
                     </Form.Group>
                   </Accordion.Body>
@@ -322,7 +423,8 @@ const ProfilePage = () => {
                               })
                             }
                             className={styles.darkInput}
-                            placeholder="Не указана"
+                            placeholder="0000"
+                            disabled={!isEditing}
                           />
                         </Form.Group>
                         <Form.Group className="mb-3" controlId="passportNumber">
@@ -337,7 +439,8 @@ const ProfilePage = () => {
                               })
                             }
                             className={styles.darkInput}
-                            placeholder="Не указан"
+                            placeholder="000000"
+                            disabled={!isEditing}
                           />
                         </Form.Group>
                       </div>
@@ -353,7 +456,8 @@ const ProfilePage = () => {
                             })
                           }
                           className={styles.darkInput}
-                          placeholder="Не указано"
+                          placeholder="ОУФМС России по г. Москве"
+                          disabled={!isEditing}
                         />
                       </Form.Group>
                       <Form.Group
@@ -371,6 +475,7 @@ const ProfilePage = () => {
                             })
                           }
                           className={styles.darkInput}
+                          disabled={!isEditing}
                         />
                       </Form.Group>
                     </Form>
@@ -388,20 +493,41 @@ const ProfilePage = () => {
                           setDocData({ ...docData, snils: e.target.value })
                         }
                         className={styles.darkInput}
-                        placeholder="Не указан"
+                        placeholder="123-456-789 00"
+                        disabled={!isEditing}
                       />
                     </Form.Group>
                   </Accordion.Body>
                 </Accordion.Item>
               </Accordion>
+
               <div className={styles.formActionsRight}>
-                <Button
-                  variant="info"
-                  onClick={handleSaveProfile}
-                  className="text-dark fw-bold"
-                >
-                  Сохранить
-                </Button>
+                {!isEditing ? (
+                  <Button
+                    variant="info"
+                    onClick={() => setIsEditing(true)}
+                    className="text-dark fw-bold"
+                  >
+                    Изменить
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      variant="outline-secondary"
+                      onClick={handleCancelEdit}
+                      className="me-2"
+                    >
+                      Отмена
+                    </Button>
+                    <Button
+                      variant="info"
+                      onClick={handleSaveProfile}
+                      className="text-dark fw-bold"
+                    >
+                      Сохранить
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </div>

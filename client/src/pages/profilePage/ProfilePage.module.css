@@ -9,10 +9,10 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  background-color: #1f2a44;
+  background-color: var(--surface, #1f2a44);
   padding: 24px;
   border-radius: 12px;
-  border: 1px solid #2d3b5e;
+  border: 1px solid var(--border, #2d3b5e);
   margin-bottom: 24px;
 }
 
@@ -27,23 +27,23 @@
   justify-content: center;
   font-size: 24px;
   font-weight: bold;
-  flex-shrink: 0; /* Чтобы аватар не сжимался на мобильных */
+  flex-shrink: 0;
 }
 
 .userInfo {
   flex: 1;
-  word-break: break-word; /* Чтобы длинные имена не вылезали */
+  word-break: break-word;
 }
 
 .userName {
   font-size: 22px;
-  color: #ffffff;
+  color: var(--text-primary, #ffffff);
   margin-bottom: 4px;
 }
 
 .userRole {
   font-size: 13px;
-  color: #a0aabf;
+  color: var(--text-muted, #a0aabf);
   background-color: rgba(79, 195, 247, 0.15);
   padding: 4px 12px;
   border-radius: 12px;
@@ -56,10 +56,10 @@
 
 /* ==================== ФОРМА ==================== */
 .formContainer {
-  background-color: #1f2a44;
+  background-color: var(--surface, #1f2a44);
   padding: 32px;
   border-radius: 12px;
-  border: 1px solid #2d3b5e;
+  border: 1px solid var(--border, #2d3b5e);
 }
 
 .formRow {
@@ -70,40 +70,59 @@
 
 /* Светлые лейблы */
 .formContainer :global(.form-label) {
-  color: #a0aabf !important;
+  color: var(--text-muted, #a0aabf) !important;
   font-weight: 500;
 }
 
 /* Темные поля ввода */
 .darkInput {
-  background-color: #151b2b !important;
-  border: 1px solid #2d3b5e !important;
-  color: #ffffff !important;
+  background-color: var(--surface-raised, #151b2b) !important;
+  border: 1px solid var(--border, #2d3b5e) !important;
+  color: var(--text-primary, #ffffff) !important;
 }
 
 .darkInput:focus {
   border-color: #4fc3f7 !important;
   box-shadow: 0 0 0 0.2rem rgba(79, 195, 247, 0.25) !important;
-  background-color: #151b2b !important;
+  background-color: var(--surface-raised, #151b2b) !important;
 }
 
-/* ✅ Плейсхолдеры */
+/* Заблокированные поля */
+.darkInput:disabled {
+  background-color: rgba(21, 27, 43, 0.5) !important;
+  color: var(--text-muted, #a0aabf) !important;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Ошибки */
+.inputError {
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+}
+
+.fieldError {
+  color: #dc3545;
+  font-size: 0.875em;
+  margin-top: 0.25rem;
+}
+
+/* Плейсхолдеры */
 .darkInput::placeholder {
   color: #6c757d !important;
   opacity: 1;
 }
 
-/* ✅ Стилизация поля с датой */
+/* Стилизация поля с датой */
 .darkInput[type="date"] {
-  color-scheme: dark; /* Делает встроенный календарь темным */
+  color-scheme: dark;
 }
 
 .darkInput[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1); /* Делает иконку календаря белой */
+  filter: invert(1);
   cursor: pointer;
 }
 
-/* Когда дата не выбрана, текст в ней темный (как плейсхолдер) */
 .darkInput[type="date"]:not(:valid)::-webkit-datetime-edit-text,
 .darkInput[type="date"]:not(:valid)::-webkit-datetime-edit-month-field,
 .darkInput[type="date"]:not(:valid)::-webkit-datetime-edit-day-field,
@@ -111,15 +130,14 @@
   color: #6c757d;
 }
 
-/* Когда дата выбрана, текст белый */
 .darkInput[type="date"]:valid::-webkit-datetime-edit-text,
 .darkInput[type="date"]:valid::-webkit-datetime-edit-month-field,
 .darkInput[type="date"]:valid::-webkit-datetime-edit-day-field,
 .darkInput[type="date"]:valid::-webkit-datetime-edit-year-field {
-  color: #ffffff;
+  color: var(--text-primary, #ffffff);
 }
 
-/* ✅ Кнопка справа */
+/* Кнопки */
 .formActionsRight {
   display: flex;
   justify-content: flex-end;
@@ -129,11 +147,11 @@
 
 /* ==================== ТАБЫ ==================== */
 :global(.custom-tabs) {
-  border-bottom-color: #2d3b5e;
+  border-bottom-color: var(--border, #2d3b5e);
 }
 
 :global(.custom-tabs .nav-link) {
-  color: #a0aabf;
+  color: var(--text-muted, #a0aabf);
   border: none;
   border-bottom: 2px solid transparent;
   background-color: transparent;
@@ -143,7 +161,7 @@
 }
 
 :global(.custom-tabs .nav-link:hover) {
-  color: #ffffff;
+  color: var(--text-primary, #ffffff);
   background-color: rgba(255, 255, 255, 0.05);
 }
 
@@ -155,8 +173,8 @@
 
 /* ==================== АККОРДЕОН ==================== */
 .darkAccordion :global(.accordion-item) {
-  background-color: #151b2b !important;
-  border: 1px solid #2d3b5e !important;
+  background-color: var(--surface-raised, #151b2b) !important;
+  border: 1px solid var(--border, #2d3b5e) !important;
   margin-bottom: 12px;
   border-radius: 8px !important;
   overflow: hidden;
@@ -167,8 +185,8 @@
 }
 
 .darkAccordion :global(.accordion-button) {
-  background-color: #1f2a44 !important;
-  color: #ffffff !important;
+  background-color: var(--surface, #1f2a44) !important;
+  color: var(--text-primary, #ffffff) !important;
   font-weight: 600;
   box-shadow: none !important;
 }
@@ -178,13 +196,13 @@
 }
 
 .darkAccordion :global(.accordion-button:not(.collapsed)) {
-  background-color: #2d3b5e !important;
+  background-color: var(--border, #2d3b5e) !important;
   color: #4fc3f7 !important;
 }
 
 .darkAccordion :global(.accordion-body) {
-  background-color: #151b2b !important;
-  color: #a0aabf;
+  background-color: var(--surface-raised, #151b2b) !important;
+  color: var(--text-muted, #a0aabf);
 }
 
 /* ==================== АДАПТИВНОСТЬ ==================== */
@@ -194,7 +212,7 @@
   }
 
   .formRow {
-    grid-template-columns: 1fr; /* Все поля в одну колонку */
+    grid-template-columns: 1fr;
     gap: 12px;
   }
 
@@ -213,12 +231,16 @@
     padding: 20px;
   }
 
-  /* Кнопка на мобильных на всю ширину для удобства */
   .formActionsRight {
     justify-content: center;
   }
 
   .formActionsRight button {
     width: 100%;
+    margin-bottom: 8px;
+  }
+  
+  .formActionsRight .me-2 {
+    margin-right: 0 !important;
   }
 }
