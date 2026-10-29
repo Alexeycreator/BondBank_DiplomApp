@@ -26,12 +26,14 @@
 }
 
 .chartCard {
-    background-color: #151b2b;
+    /* Используем переменные темы */
+    background-color: var(--surface, #151b2b);
+    border: 1px solid var(--border, #2d3b5e);
     padding: 16px;
     border-radius: 10px;
-    border: 1px solid #2d3b5e;
     height: 320px;
     position: relative;
+    color: var(--text-primary, #ffffff);
 }
 
 .chartCard canvas {
@@ -47,6 +49,44 @@
     margin-bottom: 12px;
     display: inline-block;
 }
+
+/* =========================================
+   СТИЛИ ДЛЯ ЛЕГЕНДЫ CHART.JS
+   ========================================= */
+
+/* Выстраиваем элементы легенды в ряд с отступами */
+.chartCard :global(.chartjs-legend) ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Настраиваем элементы списка */
+.chartCard :global(.chartjs-legend) li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* 
+   САМОЕ ВАЖНОЕ: Принудительно задаем цвет текста.
+   Используем --text-primary, чтобы цвет зависел от темы.
+   !important нужен, чтобы перебить inline-стили Chart.js, если они сбиваются.
+*/
+.chartCard :global(.chartjs-legend) li,
+.chartCard :global(.chartjs-legend) li span {
+    color: var(--text-primary, #ffffff) !important;
+}
+
+/* =========================================
+   АДАПТИВНОСТЬ
+   ========================================= */
 
 @media (max-width: 992px) {
     .chartsLayout {
