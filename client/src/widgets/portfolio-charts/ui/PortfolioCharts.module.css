@@ -17,16 +17,38 @@
     gap: 20px;
 }
 
+/* Центрируем содержимое правой карточки (диаграмму) */
 .chartsRight .chartCard {
-    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100%;
+    height: 100%; /* Занимает высоту, заданную .chartsRight */
 }
 
+/* =========================================
+   БЛОК ПЕРЕКЛЮЧЕНИЯ МЕСЯЦЕВ
+   ========================================= */
+.monthControls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background-color: var(--surface, #151b2b);
+    border: 1px solid var(--border, #2d3b5e);
+    border-radius: 8px;
+}
+
+.monthLabel {
+    font-weight: bold;
+    font-size: 15px;
+    text-transform: capitalize;
+    color: var(--text-primary, #ffffff);
+}
+
+/* =========================================
+   КАРТОЧКИ ГРАФИКОВ
+   ========================================= */
 .chartCard {
-    /* Используем переменные темы */
     background-color: var(--surface, #151b2b);
     border: 1px solid var(--border, #2d3b5e);
     padding: 16px;
@@ -34,8 +56,11 @@
     height: 320px;
     position: relative;
     color: var(--text-primary, #ffffff);
+    display: flex;
+    flex-direction: column;
 }
 
+/* Ограничиваем высоту канваса, чтобы графики не вылезали */
 .chartCard canvas {
     max-height: 280px !important;
 }
@@ -48,40 +73,7 @@
     border-radius: 6px;
     margin-bottom: 12px;
     display: inline-block;
-}
-
-/* =========================================
-   СТИЛИ ДЛЯ ЛЕГЕНДЫ CHART.JS
-   ========================================= */
-
-/* Выстраиваем элементы легенды в ряд с отступами */
-.chartCard :global(.chartjs-legend) ul {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 16px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-/* Настраиваем элементы списка */
-.chartCard :global(.chartjs-legend) li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-/* 
-   САМОЕ ВАЖНОЕ: Принудительно задаем цвет текста.
-   Используем --text-primary, чтобы цвет зависел от темы.
-   !important нужен, чтобы перебить inline-стили Chart.js, если они сбиваются.
-*/
-.chartCard :global(.chartjs-legend) li,
-.chartCard :global(.chartjs-legend) li span {
-    color: var(--text-primary, #ffffff) !important;
+    align-self: flex-start;
 }
 
 /* =========================================
@@ -94,7 +86,7 @@
     }
 
     .chartsRight .chartCard {
-        height: 320px;
+        height: 320px; /* Возвращаем фиксированную высоту на мобильных */
     }
 
     .chartCard {

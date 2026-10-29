@@ -58,7 +58,7 @@ export const DoughnutChart: React.FC<DoughnutChartProps> = ({
       cutout: "70%",
       plugins: {
         legend: {
-          display: false, // Отключена встроенная легенда
+          display: false,
         },
         tooltip: {
           backgroundColor: "rgba(15, 23, 42, 0.9)",
@@ -133,13 +133,14 @@ export const DoughnutChart: React.FC<DoughnutChartProps> = ({
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        justifyContent: "flex-start", // Прижимаем к верху
+        justifyContent: "center", // <-- ИЗМЕНЕНО: центрируем по вертикали
         height: "100%",
         width: "100%",
+        gap: "16px", // Отступ между графиком и легендой
       }}
     >
-      {/* Контейнер для самого графика */}
-      <div style={{ position: "relative", width: "100%", height: "240px" }}>
+      {/* Контейнер для графика с фиксированными размерами */}
+      <div style={{ position: "relative", width: "240px", height: "240px" }}>
         <Doughnut
           ref={chartRef}
           data={chartData}
@@ -149,14 +150,13 @@ export const DoughnutChart: React.FC<DoughnutChartProps> = ({
         />
       </div>
 
-      {/* Кастомная легенда сразу под графиком */}
+      {/* Кастомная легенда */}
       <div
         style={{
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",
           gap: "12px",
-          marginTop: "8px", // Небольшой отступ от графика
           padding: "0 10px",
         }}
       >

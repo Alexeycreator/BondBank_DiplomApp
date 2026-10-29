@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Spinner } from "react-bootstrap";
+import { Spinner, Tab, Tabs } from "react-bootstrap";
 import { useAuth } from "../../../shared/auth/AuthContext";
 import { useUrlQuery } from "../../../shared/lib/routing/useUrlQuery";
 import { useMyPortfolios } from "../../../entities/portfolio/model/useMyPortfolios";
@@ -474,107 +474,131 @@ const PortfoliosPage = () => {
               minHeight="30vh"
             />
           ) : (
-            <>
-              <div className={styles.portfolioStats}>
-                <div className={styles.portfolioStat}>
-                  <span>Стоимость на выбранную дату</span>
-                  <strong>
-                    {formatPrice(selectedHistory?.totalValue ?? 0)}
-                  </strong>
-                </div>
-                <div className={styles.portfolioStat}>
-                  <span>Доходность</span>
-                  <strong>
-                    {selectedHistory
-                      ? `${selectedHistory.yield.toFixed(2)}%`
-                      : "—"}
-                  </strong>
-                </div>
-                <div className={styles.portfolioStat}>
-                  <span>Дата значения</span>
-                  <strong>
-                    {selectedHistory ? formatDate(selectedHistory.date) : "—"}
-                  </strong>
-                </div>
-                <div className={styles.portfolioStat}>
-                  <span>Облигаций в портфеле</span>
-                  <strong>{portfolioBonds.length}</strong>
-                </div>
-              </div>
+            <Tabs
+              defaultActiveKey="overview"
+              id="portfolio-tabs"
+              className="custom-tabs mb-4"
+              fill
+            >
+              <Tab eventKey="overview" title="📊 Обзор">
+                <div className="pt-3">
+                  <div className={styles.portfolioStats}>
+                    <div className={styles.portfolioStat}>
+                      <span>Стоимость на выбранную дату</span>
+                      <strong>
+                        {formatPrice(selectedHistory?.totalValue ?? 0)}
+                      </strong>
+                    </div>
+                    <div className={styles.portfolioStat}>
+                      <span>Доходность</span>
+                      <strong>
+                        {selectedHistory
+                          ? `${selectedHistory.yield.toFixed(2)}%`
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div className={styles.portfolioStat}>
+                      <span>Дата значения</span>
+                      <strong>
+                        {selectedHistory
+                          ? formatDate(selectedHistory.date)
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div className={styles.portfolioStat}>
+                      <span>Облигаций в портфеле</span>
+                      <strong>{portfolioBonds.length}</strong>
+                    </div>
+                  </div>
 
-              {history.length > 0 ? (
-                <>
-                  <div className={styles.portfolioChart}>
-                    <PortfolioCharts
-                      selectedPortfolio={selectedPortfolio}
-                      portfolioHistory={{
-                        [selectedPortfolio.id]: portfolioHistory,
-                      }}
-                      selectedDate={selectedHistoryDate ?? ""}
-                      isHistoricalView={false}
-                      onDateChange={setSelectedHistoryDate}
-                      getTypeDistribution={() =>
-                        portfolioBonds.reduce<Record<string, number>>(
-                          (distribution, bond) => {
-                            distribution[bond.type] =
-                              (distribution[bond.type] ?? 0) + 1;
-                            return distribution;
+                  {history.length > 0 ? (
+                    <div className={styles.portfolioChart}>
+                      <PortfolioCharts
+                        selectedPortfolio={selectedPortfolio}
+                        portfolioHistory={{
+                          [selectedPortfolio.id]: portfolioHistory,
+                        }}
+                        selectedDate={selectedHistoryDate ?? ""}
+                        isHistoricalView={false}
+                        onDateChange={setSelectedHistoryDate}
+                        getTypeDistribution={() =>
+                          portfolioBonds.reduce<Record<string, number>>(
+                            (distribution, bond) => {
+                              distribution[bond.type] =
+                                (distribution[bond.type] ?? 0) + 1;
+                              return distribution;
+                            },
+                            {},
+                          )
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <div className={styles.warningCard}>
+                      <p className={styles.warningText}>
+                        Нет данных для построения графиков.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </Tab>
+
+              <Tab eventKey="history" title="📈 История портфеля">
+                <div className="pt-3">
+                  {history.length > 0 ? (
+                    <div className={styles.historyTable}>
+                      <DataTable
+                        data={history}
+                        columns={[
+                          {
+                            key: "date",
+                            title: "Дата",
+                            render: (point) => formatDate(point.date),
                           },
-                          {},
-                        )
-                      }
-                    />
-                  </div>
-                  <h3 className={styles.subsectionTitle}>История портфеля</h3>
-                  <div className={styles.historyTable}>
-                    <DataTable
-                      data={history}
-                      columns={[
-                        {
-                          key: "date",
-                          title: "Дата",
-                          render: (point) => formatDate(point.date),
-                        },
-                        {
-                          key: "totalValue",
-                          title: "Стоимость",
-                          render: (point) => formatPrice(point.totalValue),
-                        },
-                        {
-                          key: "yield",
-                          title: "Доходность",
-                          render: (point) => `${point.yield.toFixed(2)}%`,
-                        },
-                      ]}
-                      keyExtractor={(point) => point.id}
-                      onRowClick={(point) => setSelectedHistoryDate(point.date)}
-                      rowClassName={(point) =>
-                        point.date === selectedHistoryDate
-                          ? styles.selectedHistoryRow
-                          : ""
-                      }
-                      emptyMessage="История портфеля пока не содержит записей."
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className={styles.warningCard}>
-                  <p className={styles.warningText}>
-                    В таблице истории пока нет записей для этого портфеля.
-                  </p>
+                          {
+                            key: "totalValue",
+                            title: "Стоимость",
+                            render: (point) => formatPrice(point.totalValue),
+                          },
+                          {
+                            key: "yield",
+                            title: "Доходность",
+                            render: (point) => `${point.yield.toFixed(2)}%`,
+                          },
+                        ]}
+                        keyExtractor={(point) => point.id}
+                        onRowClick={(point) =>
+                          setSelectedHistoryDate(point.date)
+                        }
+                        rowClassName={(point) =>
+                          point.date === selectedHistoryDate
+                            ? styles.selectedHistoryRow
+                            : ""
+                        }
+                        emptyMessage="История портфеля пока не содержит записей."
+                      />
+                    </div>
+                  ) : (
+                    <div className={styles.warningCard}>
+                      <p className={styles.warningText}>
+                        В таблице истории пока нет записей для этого портфеля.
+                      </p>
+                    </div>
+                  )}
                 </div>
-              )}
+              </Tab>
 
-              <h3 className={styles.subsectionTitle}>
-                Текущий состав портфеля
-              </h3>
-              <DataTable
-                data={portfolioBonds}
-                columns={bondColumns}
-                keyExtractor={(bond) => bond.id}
-                emptyMessage="В текущем составе портфеля нет облигаций."
-              />
-            </>
+              <Tab eventKey="bonds" title="📋 Состав портфеля">
+                <div className="pt-3">
+                  <DataTable
+                    data={portfolioBonds}
+                    columns={bondColumns}
+                    keyExtractor={(bond) => bond.id}
+                    emptyMessage="В текущем составе портфеля нет облигаций."
+                  />
+                </div>
+              </Tab>
+            </Tabs>
           )}
         </section>
       )}
