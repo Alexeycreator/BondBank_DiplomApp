@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Spinner } from "react-bootstrap";
 import { useAuth } from "../../../shared/auth/AuthContext";
@@ -70,6 +70,9 @@ const PortfoliosPage = () => {
     null,
   );
 
+  // Флаг для отмены устаревших запросов
+  const requestIdRef = useRef(0);
+
   const selectedPortfolioId = useMemo(() => {
     const id = Number(searchParams.get("portfolioId"));
     return Number.isInteger(id) && id > 0 ? id : null;
@@ -81,6 +84,8 @@ const PortfoliosPage = () => {
 
   // ==================== ЗАГРУЗКА ДЕТАЛЕЙ ПОРТФЕЛЯ ====================
   const loadPortfolioDetails = useCallback(async (portfolioId: number) => {
+    const currentRequestId = ++requestIdRef.current;
+
     setDetailsLoading(true);
     setDetailsError(null);
     setSelectedHistoryDate(null);
@@ -92,6 +97,9 @@ const PortfoliosPage = () => {
         getPortfolioHistory(portfolioId),
         getBondsInfo(),
       ]);
+
+      // Если пока запрос выполнялся, пользователь выбрал другой портфель — игнорируем результат
+      if (currentRequestId !== requestIdRef.current) return;
 
       const errors: string[] = [];
 
@@ -125,9 +133,12 @@ const PortfoliosPage = () => {
 
       if (errors.length > 0) setDetailsError(errors.join(" · "));
     } catch (requestError: unknown) {
+      if (currentRequestId !== requestIdRef.current) return;
       setDetailsError(getErrorMessage(requestError));
     } finally {
-      setDetailsLoading(false);
+      if (currentRequestId === requestIdRef.current) {
+        setDetailsLoading(false);
+      }
     }
   }, []);
 
@@ -258,6 +269,9 @@ const PortfoliosPage = () => {
       <div className={styles.pageHeader}>
         <div>
           <h1 className={styles.pageTitle}>🏦 Портфели</h1>
+          <p className={styles.pageDescription}>
+            Состав и динамика стоимости по данным портфеля и истории из БД.
+          </p>
         </div>
         <button
           className={styles.createPortfolioButton}
