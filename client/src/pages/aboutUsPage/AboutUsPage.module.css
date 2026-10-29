@@ -4,42 +4,60 @@
 
 .pageTitle {
     font-size: 32px;
-    color: #1a1a2e;
+    color: var(--text-primary, #ffffff); /* Подстраивается под тему */
     margin-bottom: 8px;
 }
 
 .pageDescription {
     font-size: 16px;
-    color: #666;
+    color: var(--text-muted, #a0aabf);
     margin-bottom: 32px;
 }
 
-.aboutGrid {
+/* =========================================
+   СЕТКА ДЛЯ КАРТОЧЕК (МИССИЯ, ЦЕННОСТИ, КОМАНДА)
+   ========================================= */
+.infoGrid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 24px;
+    gap: 24px; /* Отступ между блоками */
 }
 
+/* Если вы хотите, чтобы "Миссия" и "Ценности" шли в одну колонку, а "Команда" во вторую */
+@media (min-width: 1024px) {
+    .infoGrid {
+        grid-template-columns: 1fr 1fr; /* 2 колонки */
+    }
+    /* Можно раскомментировать, если нужно растянуть какой-то блок */
+    /* .infoGrid > :nth-child(3) { grid-column: 1 / -1; } */
+}
+
+/* =========================================
+   ОБЩИЕ СТИЛИ КАРТОЧЕК
+   ========================================= */
 .aboutCard {
-    background-color: #ffffff;
+    background-color: var(--surface, #1f2a44);
     padding: 28px;
     border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-    border: 1px solid #e8e8e8;
+    box-shadow: var(--shadow-card, 0 4px 15px rgba(0, 0, 0, 0.2));
+    border: 1px solid var(--border, #2d3b5e);
 }
 
 .aboutTitle {
     font-size: 20px;
-    color: #1a1a2e;
+    color: var(--text-primary, #ffffff);
     margin-bottom: 16px;
 }
 
 .aboutText {
     font-size: 15px;
     line-height: 1.7;
-    color: #444;
+    color: var(--text-primary, #ffffff);
 }
 
+/* =========================================
+   СПИСОК ЦЕННОСТЕЙ
+   ========================================= */
 .valuesList {
     list-style: none;
     padding: 0;
@@ -49,14 +67,17 @@
 .valuesList li {
     padding: 8px 0;
     font-size: 15px;
-    color: #444;
-    border-bottom: 1px solid #f0f0f0;
+    color: var(--text-primary, #ffffff);
+    border-bottom: 1px solid var(--border, #2d3b5e);
 }
 
 .valuesList li:last-child {
     border-bottom: none;
 }
 
+/* =========================================
+   СЕТКА КОМАНДЫ
+   ========================================= */
 .teamGrid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -66,7 +87,7 @@
 .teamMember {
     text-align: center;
     padding: 12px;
-    background-color: #f8f8f8;
+    background-color: var(--surface-raised, #151b2b);
     border-radius: 8px;
 }
 
@@ -77,17 +98,20 @@
 .teamName {
     font-weight: 600;
     margin: 8px 0 4px;
-    color: #1a1a2e;
+    color: var(--text-primary, #ffffff);
 }
 
 .teamRole {
     font-size: 13px;
-    color: #888;
+    color: var(--text-muted, #a0aabf);
     margin: 0;
 }
 
+/* =========================================
+   АДАПТИВНОСТЬ
+   ========================================= */
 @media (max-width: 768px) {
-    .aboutGrid {
+    .infoGrid {
         grid-template-columns: 1fr;
     }
 

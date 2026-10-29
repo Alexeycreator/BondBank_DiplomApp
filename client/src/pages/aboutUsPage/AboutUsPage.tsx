@@ -24,9 +24,6 @@ const AboutUsPage = () => {
         <div className={styles.aboutPage}>
             <div className={styles.pageHeader}>
                 <h1 className={styles.pageTitle}>🏛️ О нас</h1>
-                <p className={styles.pageDescription}>
-                    BondBank — платформа для анализа и прогнозирования рынка облигаций
-                </p>
             </div>
 
             <div className={styles.infoGrid}>
