@@ -37,6 +37,7 @@ const ForecastsPage = () => {
 
   const handleRetry = async () => {
     try {
+      // ✅ Передаем true, чтобы не сбрасывать error и isLoading (убирает моргание)
       await reload(true);
     } catch (err: any) {
       showToast(
@@ -61,6 +62,7 @@ const ForecastsPage = () => {
     [forecasts, searchType, searchIsin],
   );
 
+  // ✅ Если есть ошибка и мы не грузимся, показываем только ErrorCard
   if (error && !isLoading) {
     return (
       <div className={styles.forecastsPage}>
@@ -130,7 +132,6 @@ const ForecastsPage = () => {
             Прогнозы цен облигаций на основе алгоритмов машинного обучения (SSA)
           </p>
         </div>
-        {/* ❌ Убрали Dropdown, он теперь в шапке */}
       </div>
 
       <SearchFilters

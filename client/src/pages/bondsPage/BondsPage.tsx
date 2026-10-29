@@ -83,6 +83,8 @@ type SortField =
   | "maturity";
 type SortDirection = "asc" | "desc" | null;
 
+const BONDS_CACHE_KEY = "bonds_cache";
+
 const getMonthKey = (dateStr: string) => dateStr.slice(0, 7);
 
 const formatMonthLabel = (monthKey: string) => {
@@ -127,7 +129,25 @@ const BondsPage = () => {
 
   const fetchBondsInfo = async (isRetry = false) => {
     try {
+      // ✅ Если данные уже есть в стейте (компонент не размонтировался), не грузим заново
+      if (!isRetry && bondsInfo) {
+        setLoading(false);
+        return;
+      }
+
+      // ✅ Если это не повторная попытка, пробуем взять данные из кэша
       if (!isRetry) {
+        const cached = sessionStorage.getItem(BONDS_CACHE_KEY);
+        if (cached) {
+          try {
+            const data = JSON.parse(cached) as BondsInfo;
+            setBondsInfo(data);
+            setLoading(false);
+            return;
+          } catch (e) {
+            sessionStorage.removeItem(BONDS_CACHE_KEY);
+          }
+        }
         setLoading(true);
         setLoadError(null);
       }
@@ -138,6 +158,8 @@ const BondsPage = () => {
 
       const data = await getBondsInfo();
       setBondsInfo(data);
+      sessionStorage.setItem(BONDS_CACHE_KEY, JSON.stringify(data)); // ✅ Сохраняем в кэш
+
       if (data.bondsByTable.length === 0) setShowEmptyWarning(true);
     } catch (err: unknown) {
       let errorMessage = "Не удалось загрузить облигации";
@@ -378,7 +400,8 @@ const BondsPage = () => {
   };
 
   const handleImport = async () => {
-    await fetchBondsInfo();
+    sessionStorage.removeItem(BONDS_CACHE_KEY); // ✅ Очищаем кэш при импорте
+    await fetchBondsInfo(true); // Передаем isRetry=true, чтобы обновить данные
   };
 
   const chartData = useMemo(() => {
@@ -408,7 +431,6 @@ const BondsPage = () => {
       datasets: [
         {
           ...emptyDataset,
-          // ✅ Конвертируем из валюты облигации (selectedBond.currency) в выбранную (selectedCurrency)
           data: history.map((h) =>
             convertToSelected(
               Number(h.bondPrice),
@@ -818,6 +840,7 @@ const BondsPage = () => {
               id="bond-details-tabs"
               className="mb-3 custom-tabs"
               fill
+              unmountOnExit={false} // ✅ Сохраняем DOM вкладок
             >
               <Tab eventKey="chart" title="📈 График">
                 <div style={{ position: "relative", marginTop: "16px" }}>

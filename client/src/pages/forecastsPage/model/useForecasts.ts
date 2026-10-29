@@ -35,6 +35,8 @@ interface ForecastState {
   error: string | null;
 }
 
+const FORECASTS_CACHE_KEY = "forecasts_cache";
+
 export const useForecasts = (): ForecastState & {
   reload: (isRetry?: boolean) => Promise<void>;
 } => {
@@ -45,7 +47,18 @@ export const useForecasts = (): ForecastState & {
   });
 
   const loadForecasts = useCallback(async (isRetry = false) => {
+    // ✅ Если не повторная попытка, пробуем взять из кэша
     if (!isRetry) {
+      const cached = sessionStorage.getItem(FORECASTS_CACHE_KEY);
+      if (cached) {
+        try {
+          const data = JSON.parse(cached) as ForecastItem[];
+          setState({ forecasts: data, isLoading: false, error: null });
+          return;
+        } catch (e) {
+          sessionStorage.removeItem(FORECASTS_CACHE_KEY);
+        }
+      }
       setState((current) => ({ ...current, isLoading: true, error: null }));
     }
 
@@ -87,13 +100,11 @@ export const useForecasts = (): ForecastState & {
                   (point) =>
                     point.isin === isin &&
                     Number.isFinite(Number(point.bondPrice)) &&
-                    // ✅ Игнорируем "битые" записи с курсом 1 (если это не ME)
                     (point.bondType === "me" ||
                       Number(point.currencyRate) !== 1),
                 )
                 .sort((a, b) => a.recordedDate.localeCompare(b.recordedDate));
 
-              // ✅ Убрали обрезку cutoffDate, теперь берем всю доступную историю
               const weeklyHistory = sortedHistory.map((point) => ({
                 date: point.recordedDate,
                 price: Number(point.bondPrice),
@@ -116,6 +127,7 @@ export const useForecasts = (): ForecastState & {
       );
 
       setState({ forecasts, isLoading: false, error: null });
+      sessionStorage.setItem(FORECASTS_CACHE_KEY, JSON.stringify(forecasts)); // ✅ Сохраняем в кэш
     } catch (error: unknown) {
       const message =
         error instanceof ApiRequestError
@@ -140,6 +152,5 @@ export const useForecasts = (): ForecastState & {
 };
 
 const BOND_TYPES: readonly BondType[] = ["lse", "wb", "sg", "me"];
-
 const isBondType = (value: string | null | undefined): value is BondType =>
   BOND_TYPES.some((type) => type === value);
