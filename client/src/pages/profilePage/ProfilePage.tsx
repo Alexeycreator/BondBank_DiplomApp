@@ -1,16 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../shared/auth/AuthContext";
 import { Tabs, Tab, Form, Button, Accordion, Spinner } from "react-bootstrap";
 import styles from "./ProfilePage.module.css";
 import { useToast } from "../../shared/notifications/ToastContext";
 import { usersApi } from "../../entities/user/api/usersApi";
-import { getPassportById, getSnilsById } from "../../entities/user/api/securityDataApi";
+import {
+  getPassportById,
+  getSnilsById,
+} from "../../entities/user/api/securityDataApi";
 
 const ProfilePage = () => {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState(true);
+
+  // Флаг для отмены запросов при размонтировании или Strict Mode
+  const isMountedRef = useRef(true);
 
   // Данные формы
   const [formData, setFormData] = useState({
@@ -39,10 +45,16 @@ const ProfilePage = () => {
   });
 
   useEffect(() => {
+    isMountedRef.current = true;
+
     const fetchProfile = async () => {
       try {
         setLoading(true);
         const data = await usersApi.getMyProfile();
+
+        // Если компонент размонтирован — не обновляем стейт
+        if (!isMountedRef.current) return;
+
         setFormData({
           lastName: data.secondName || "",
           firstName: data.firstName || "",
@@ -50,39 +62,73 @@ const ProfilePage = () => {
           email: data.emailAddress || "",
           phone: data.phoneNumber || "",
         });
-        setDocData((current) => ({ ...current, inn: data.tin || "" }));
 
         const [passportResult, snilsResult] = await Promise.allSettled([
-          data.passportId !== null ? getPassportById(data.passportId) : Promise.resolve(null),
-          data.snilsId !== null ? getSnilsById(data.snilsId) : Promise.resolve(null),
+          data.passportId !== null
+            ? getPassportById(data.passportId)
+            : Promise.resolve(null),
+          data.snilsId !== null
+            ? getSnilsById(data.snilsId)
+            : Promise.resolve(null),
         ]);
-        const passport = passportResult.status === "fulfilled" ? passportResult.value : null;
-        const snils = snilsResult.status === "fulfilled" ? snilsResult.value : null;
-        if (passportResult.status === "rejected" || snilsResult.status === "rejected") {
+
+        if (!isMountedRef.current) return;
+
+        const passport =
+          passportResult.status === "fulfilled" ? passportResult.value : null;
+        const snils =
+          snilsResult.status === "fulfilled" ? snilsResult.value : null;
+
+        // Показываем предупреждение только один раз
+        if (
+          passportResult.status === "rejected" ||
+          snilsResult.status === "rejected"
+        ) {
           console.error("Не удалось загрузить данные документов профиля:", {
-            passportError: passportResult.status === "rejected" ? passportResult.reason : undefined,
-            snilsError: snilsResult.status === "rejected" ? snilsResult.reason : undefined,
+            passportError:
+              passportResult.status === "rejected"
+                ? passportResult.reason
+                : undefined,
+            snilsError:
+              snilsResult.status === "rejected"
+                ? snilsResult.reason
+                : undefined,
           });
-          showToast("Предупреждение", "Не удалось загрузить данные документов профиля", "warning");
+          showToast(
+            "Предупреждение",
+            "Не удалось загрузить данные документов профиля",
+            "warning",
+          );
         }
 
         setDocData({
           inn: data.tin || "",
-          passportSeries: passport ? String(passport.series).padStart(4, "0") : "",
-          passportNumber: passport ? String(passport.number).padStart(6, "0") : "",
+          passportSeries: passport
+            ? String(passport.series).padStart(4, "0")
+            : "",
+          passportNumber: passport
+            ? String(passport.number).padStart(6, "0")
+            : "",
           passportIssuedBy: passport?.issuedBy || "",
           passportIssueDate: passport?.dateOfIssue || "",
           snils: snils?.number || "",
         });
       } catch (error: unknown) {
+        if (!isMountedRef.current) return;
         console.error("Ошибка загрузки профиля:", error);
         showToast("Ошибка", "Не удалось загрузить данные профиля", "danger");
       } finally {
-        setLoading(false);
+        if (isMountedRef.current) {
+          setLoading(false);
+        }
       }
     };
 
     fetchProfile();
+
+    return () => {
+      isMountedRef.current = false;
+    };
   }, [showToast]);
 
   const handleSaveProfile = () => {
@@ -325,7 +371,6 @@ const ProfilePage = () => {
                             })
                           }
                           className={styles.darkInput}
-                          // ✅ Добавляем плейсхолдер для даты через CSS (в modules это делается классом)
                         />
                       </Form.Group>
                     </Form>
