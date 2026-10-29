@@ -52,11 +52,7 @@ const NewsPage = () => {
     <section className={styles.newsPage}>
       <header className={styles.pageHeader}>
         <div>
-          <span className={styles.eyebrow}>BondBank · Обзор рынка</span>
           <h1 className={styles.pageTitle}>Новости рынка</h1>
-          <p className={styles.pageDescription}>
-            Актуальные публикации об облигациях, биржах и финансовых рынках.
-          </p>
         </div>
         <span className={styles.newsCount} aria-live="polite">
           {isLoading ? "Загрузка…" : `${visibleNews.length} публикаций`}
