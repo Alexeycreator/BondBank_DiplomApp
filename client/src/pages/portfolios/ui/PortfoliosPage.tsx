@@ -258,9 +258,6 @@ const PortfoliosPage = () => {
       <div className={styles.pageHeader}>
         <div>
           <h1 className={styles.pageTitle}>🏦 Портфели</h1>
-          <p className={styles.pageDescription}>
-            Состав и динамика стоимости по данным портфеля и истории из БД.
-          </p>
         </div>
         <button
           className={styles.createPortfolioButton}
