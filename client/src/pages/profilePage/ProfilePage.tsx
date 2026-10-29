@@ -8,8 +8,9 @@ import {
   getPassportById,
   getSnilsById,
 } from "../../entities/user/api/securityDataApi";
+import keycloak from "../../keycloak"; // <-- Импортируем keycloak
 
-// Функция для форматирования телефона
+// Форматирование телефона
 const formatPhoneNumber = (value: string): string => {
   let digits = value.replace(/\D/g, "");
   if (!digits) return "";
@@ -38,7 +39,6 @@ const isValidPhone = (phone: string) => {
   return digits.length === 11;
 };
 
-// Валидация ИНН (10 или 12 цифр)
 const isValidInn = (inn: string) => {
   const digits = inn.replace(/\D/g, "");
   return digits.length === 10 || digits.length === 12;
@@ -67,7 +67,7 @@ const ProfilePage = () => {
     phone: "",
   });
 
-  // Данные документов (ИНН, Паспорт, СНИЛС)
+  // Данные документов
   const [docData, setDocData] = useState({
     inn: "",
     passportSeries: "",
@@ -80,13 +80,6 @@ const ProfilePage = () => {
     passportPlaceOfBirth: "",
     snilsNumber: "",
     snilsRegistrationDate: "",
-  });
-
-  // Данные для смены пароля
-  const [passwords, setPasswords] = useState({
-    current: "",
-    new: "",
-    confirm: "",
   });
 
   useEffect(() => {
@@ -146,9 +139,7 @@ const ProfilePage = () => {
           passportIssueDate: passport?.dateOfIssue || "",
           passportDepartmentCode: passport?.departmentCode || "",
           passportGender:
-            passport?.gender !== undefined && passport?.gender !== null
-              ? String(passport.gender)
-              : "",
+            passport?.gender != null ? String(passport.gender) : "",
           passportDateOfBirth: passport?.dateOfBirth || "",
           passportPlaceOfBirth: passport?.placeOfBirth || "",
           snilsNumber: snils?.number || "",
@@ -187,7 +178,7 @@ const ProfilePage = () => {
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
 
-    // Валидация личных данных
+    // Личные данные
     if (!formData.lastName.trim()) newErrors.lastName = "Введите фамилию";
     if (!formData.firstName.trim()) newErrors.firstName = "Введите имя";
     if (!formData.phone.trim()) {
@@ -196,12 +187,12 @@ const ProfilePage = () => {
       newErrors.phone = "Телефон должен содержать 11 цифр";
     }
 
-    // Валидация ИНН
+    // ИНН
     if (docData.inn && !isValidInn(docData.inn)) {
       newErrors.inn = "ИНН должен содержать 10 или 12 цифр";
     }
 
-    // Валидация паспорта
+    // Паспорт
     if (!docData.passportSeries.trim()) {
       newErrors.passportSeries = "Введите серию паспорта";
     } else if (docData.passportSeries.length !== 4) {
@@ -233,7 +224,7 @@ const ProfilePage = () => {
       newErrors.passportPlaceOfBirth = "Введите место рождения";
     }
 
-    // Валидация СНИЛС
+    // СНИЛС
     if (!docData.snilsNumber.trim()) {
       newErrors.snilsNumber = "Введите номер СНИЛС";
     }
@@ -241,7 +232,6 @@ const ProfilePage = () => {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
-      // Находим первое поле с ошибкой и переключаем аккордеон на него
       if (newErrors.inn) setActiveAccordion("0");
       else if (
         newErrors.passportSeries ||
@@ -256,7 +246,6 @@ const ProfilePage = () => {
         setActiveAccordion("1");
       else if (newErrors.snilsNumber) setActiveAccordion("2");
 
-      // Прокручиваем к первому ошибочному полю
       setTimeout(() => {
         const firstErrorElement = document.querySelector(
           `.${styles.inputError}`,
@@ -282,20 +271,12 @@ const ProfilePage = () => {
     setIsEditing(false);
   };
 
-  const handleChangePassword = async () => {
-    if (passwords.new !== passwords.confirm) {
-      showToast("Ошибка", "Пароли не совпадают", "danger");
-      return;
-    }
-    if (passwords.new.length < 6) {
-      showToast("Ошибка", "Пароль должен быть не менее 6 символов", "danger");
-      return;
-    }
-    showToast(
-      "Смена пароля недоступна",
-      "Для этой операции ещё не подключён запрос к Keycloak.",
-      "info",
-    );
+  // Обработчик смены пароля через Keycloak
+  const handleChangePassword = () => {
+    keycloak.login({
+      action: "UPDATE_PASSWORD",
+      redirectUri: window.location.href, // Вернуться на эту же страницу
+    });
   };
 
   if (loading) {
@@ -361,7 +342,9 @@ const ProfilePage = () => {
                         if (errors.lastName)
                           setErrors({ ...errors, lastName: "" });
                       }}
-                      className={`${styles.darkInput} ${errors.lastName ? styles.inputError : ""}`}
+                      className={`${styles.darkInput} ${
+                        errors.lastName ? styles.inputError : ""
+                      }`}
                       placeholder="Иванов"
                       disabled={!isEditing}
                     />
@@ -381,7 +364,9 @@ const ProfilePage = () => {
                         if (errors.firstName)
                           setErrors({ ...errors, firstName: "" });
                       }}
-                      className={`${styles.darkInput} ${errors.firstName ? styles.inputError : ""}`}
+                      className={`${styles.darkInput} ${
+                        errors.firstName ? styles.inputError : ""
+                      }`}
                       placeholder="Иван"
                       disabled={!isEditing}
                     />
@@ -423,7 +408,9 @@ const ProfilePage = () => {
                       type="text"
                       value={formData.phone}
                       onChange={handlePhoneChange}
-                      className={`${styles.darkInput} ${errors.phone ? styles.inputError : ""}`}
+                      className={`${styles.darkInput} ${
+                        errors.phone ? styles.inputError : ""
+                      }`}
                       placeholder="+7 (999) 123-45-67"
                       disabled={!isEditing}
                     />
@@ -434,6 +421,15 @@ const ProfilePage = () => {
                 </div>
 
                 <div className={styles.formActionsRight}>
+                  {/* Кнопка смены пароля всегда доступна */}
+                  <Button
+                    variant="outline-info"
+                    onClick={handleChangePassword}
+                    className="me-2"
+                  >
+                    Сменить пароль
+                  </Button>
+
                   {!isEditing ? (
                     <Button
                       variant="info"
@@ -469,7 +465,6 @@ const ProfilePage = () => {
         <Tab eventKey="documents" title="📄 Документы">
           <div className="pt-3">
             <div className={styles.formContainer}>
-              {/* Используем controlled аккордеон */}
               <Accordion
                 activeKey={activeAccordion}
                 onSelect={(key) => setActiveAccordion(key as string | null)}
@@ -489,7 +484,9 @@ const ProfilePage = () => {
                           setDocData({ ...docData, inn: e.target.value });
                           if (errors.inn) setErrors({ ...errors, inn: "" });
                         }}
-                        className={`${styles.darkInput} ${errors.inn ? styles.inputError : ""}`}
+                        className={`${styles.darkInput} ${
+                          errors.inn ? styles.inputError : ""
+                        }`}
                         placeholder="123456789012"
                         disabled={!isEditing}
                       />
@@ -516,11 +513,16 @@ const ProfilePage = () => {
                               const val = e.target.value
                                 .replace(/\D/g, "")
                                 .slice(0, 4);
-                              setDocData({ ...docData, passportSeries: val });
+                              setDocData({
+                                ...docData,
+                                passportSeries: val,
+                              });
                               if (errors.passportSeries)
                                 setErrors({ ...errors, passportSeries: "" });
                             }}
-                            className={`${styles.darkInput} ${errors.passportSeries ? styles.inputError : ""}`}
+                            className={`${styles.darkInput} ${
+                              errors.passportSeries ? styles.inputError : ""
+                            }`}
                             placeholder="0000"
                             disabled={!isEditing}
                           />
@@ -541,11 +543,16 @@ const ProfilePage = () => {
                               const val = e.target.value
                                 .replace(/\D/g, "")
                                 .slice(0, 6);
-                              setDocData({ ...docData, passportNumber: val });
+                              setDocData({
+                                ...docData,
+                                passportNumber: val,
+                              });
                               if (errors.passportNumber)
                                 setErrors({ ...errors, passportNumber: "" });
                             }}
-                            className={`${styles.darkInput} ${errors.passportNumber ? styles.inputError : ""}`}
+                            className={`${styles.darkInput} ${
+                              errors.passportNumber ? styles.inputError : ""
+                            }`}
                             placeholder="000000"
                             disabled={!isEditing}
                           />
@@ -571,7 +578,9 @@ const ProfilePage = () => {
                             if (errors.passportIssuedBy)
                               setErrors({ ...errors, passportIssuedBy: "" });
                           }}
-                          className={`${styles.darkInput} ${errors.passportIssuedBy ? styles.inputError : ""}`}
+                          className={`${styles.darkInput} ${
+                            errors.passportIssuedBy ? styles.inputError : ""
+                          }`}
                           placeholder="ОУФМС России по г. Москве"
                           disabled={!isEditing}
                         />
@@ -600,7 +609,9 @@ const ProfilePage = () => {
                               if (errors.passportIssueDate)
                                 setErrors({ ...errors, passportIssueDate: "" });
                             }}
-                            className={`${styles.darkInput} ${errors.passportIssueDate ? styles.inputError : ""}`}
+                            className={`${styles.darkInput} ${
+                              errors.passportIssueDate ? styles.inputError : ""
+                            }`}
                             disabled={!isEditing}
                           />
                           {errors.passportIssueDate && (
@@ -631,7 +642,11 @@ const ProfilePage = () => {
                                   passportDepartmentCode: "",
                                 });
                             }}
-                            className={`${styles.darkInput} ${errors.passportDepartmentCode ? styles.inputError : ""}`}
+                            className={`${styles.darkInput} ${
+                              errors.passportDepartmentCode
+                                ? styles.inputError
+                                : ""
+                            }`}
                             placeholder="770-001"
                             disabled={!isEditing}
                           />
@@ -657,7 +672,9 @@ const ProfilePage = () => {
                               if (errors.passportGender)
                                 setErrors({ ...errors, passportGender: "" });
                             }}
-                            className={`${styles.darkInput} ${errors.passportGender ? styles.inputError : ""}`}
+                            className={`${styles.darkInput} ${
+                              errors.passportGender ? styles.inputError : ""
+                            }`}
                             disabled={!isEditing}
                           >
                             <option value="">Выберите пол</option>
@@ -691,7 +708,11 @@ const ProfilePage = () => {
                                   passportDateOfBirth: "",
                                 });
                             }}
-                            className={`${styles.darkInput} ${errors.passportDateOfBirth ? styles.inputError : ""}`}
+                            className={`${styles.darkInput} ${
+                              errors.passportDateOfBirth
+                                ? styles.inputError
+                                : ""
+                            }`}
                             disabled={!isEditing}
                           />
                           {errors.passportDateOfBirth && (
@@ -722,7 +743,9 @@ const ProfilePage = () => {
                                 passportPlaceOfBirth: "",
                               });
                           }}
-                          className={`${styles.darkInput} ${errors.passportPlaceOfBirth ? styles.inputError : ""}`}
+                          className={`${styles.darkInput} ${
+                            errors.passportPlaceOfBirth ? styles.inputError : ""
+                          }`}
                           placeholder="г. Москва"
                           disabled={!isEditing}
                         />
@@ -754,7 +777,9 @@ const ProfilePage = () => {
                           if (errors.snilsNumber)
                             setErrors({ ...errors, snilsNumber: "" });
                         }}
-                        className={`${styles.darkInput} ${errors.snilsNumber ? styles.inputError : ""}`}
+                        className={`${styles.darkInput} ${
+                          errors.snilsNumber ? styles.inputError : ""
+                        }`}
                         placeholder="123-456-789 00"
                         disabled={!isEditing}
                       />
@@ -778,9 +803,14 @@ const ProfilePage = () => {
                             snilsRegistrationDate: e.target.value,
                           });
                           if (errors.snilsRegistrationDate)
-                            setErrors({ ...errors, snilsRegistrationDate: "" });
+                            setErrors({
+                              ...errors,
+                              snilsRegistrationDate: "",
+                            });
                         }}
-                        className={`${styles.darkInput} ${errors.snilsRegistrationDate ? styles.inputError : ""}`}
+                        className={`${styles.darkInput} ${
+                          errors.snilsRegistrationDate ? styles.inputError : ""
+                        }`}
                         disabled={!isEditing}
                       />
                       {errors.snilsRegistrationDate && (
@@ -821,61 +851,6 @@ const ProfilePage = () => {
                   </>
                 )}
               </div>
-            </div>
-          </div>
-        </Tab>
-
-        <Tab eventKey="security" title="🔒 Безопасность">
-          {/* ... содержимое вкладки Безопасность без изменений ... */}
-          <div className="pt-3">
-            <div className={styles.formContainer}>
-              <Form>
-                <Form.Group className="mb-3" controlId="currentPassword">
-                  <Form.Label>Текущий пароль</Form.Label>
-                  <Form.Control
-                    type="password"
-                    placeholder="••••••••"
-                    className={styles.darkInput}
-                    value={passwords.current}
-                    onChange={(e) =>
-                      setPasswords({ ...passwords, current: e.target.value })
-                    }
-                  />
-                </Form.Group>
-                <Form.Group className="mb-3" controlId="newPassword">
-                  <Form.Label>Новый пароль</Form.Label>
-                  <Form.Control
-                    type="password"
-                    placeholder="••••••••"
-                    className={styles.darkInput}
-                    value={passwords.new}
-                    onChange={(e) =>
-                      setPasswords({ ...passwords, new: e.target.value })
-                    }
-                  />
-                </Form.Group>
-                <Form.Group className="mb-3" controlId="confirmPassword">
-                  <Form.Label>Подтвердите новый пароль</Form.Label>
-                  <Form.Control
-                    type="password"
-                    placeholder="••••••••"
-                    className={styles.darkInput}
-                    value={passwords.confirm}
-                    onChange={(e) =>
-                      setPasswords({ ...passwords, confirm: e.target.value })
-                    }
-                  />
-                </Form.Group>
-                <div className={styles.formActionsRight}>
-                  <Button
-                    variant="info"
-                    onClick={handleChangePassword}
-                    className="text-dark fw-bold"
-                  >
-                    Сменить пароль
-                  </Button>
-                </div>
-              </Form>
             </div>
           </div>
         </Tab>
