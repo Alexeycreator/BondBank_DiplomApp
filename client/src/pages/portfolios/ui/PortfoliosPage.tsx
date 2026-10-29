@@ -348,9 +348,6 @@ const PortfoliosPage = () => {
           <div className={styles.portfolioDetailsHeader}>
             <div>
               <h2 className={styles.sectionTitle}>{selectedPortfolio.name}</h2>
-              <p className={styles.pageDescription}>
-                История портфеля из БД и текущее закрепление облигаций.
-              </p>
             </div>
             <button
               className={styles.metadataButton}
