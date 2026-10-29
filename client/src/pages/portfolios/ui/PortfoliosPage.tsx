@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Spinner, Tab, Tabs } from "react-bootstrap";
+import { Spinner, Tab, Tabs, Modal, Button } from "react-bootstrap";
 import { useAuth } from "../../../shared/auth/AuthContext";
 import { useUrlQuery } from "../../../shared/lib/routing/useUrlQuery";
 import { useMyPortfolios } from "../../../entities/portfolio/model/useMyPortfolios";
@@ -9,6 +9,7 @@ import { getBondsInfo } from "../../../entities/bond/api/bondsApi";
 import {
   getPortfolioHistory,
   savePortfolio,
+  deletePortfolio,
 } from "../../../entities/portfolio/api/portfoliosApi";
 import { PortfolioHistoryDto } from "../../../entities/portfolio/model/api-types";
 import { BondView } from "../../../entities/bond/model/bonds";
@@ -84,6 +85,13 @@ const PortfoliosPage = () => {
   // Состояния для модалки создания
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+
+  // Состояния для модалки удаления
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [portfolioToDelete, setPortfolioToDelete] = useState<number | null>(
+    null,
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const requestIdRef = useRef(0);
 
@@ -268,7 +276,7 @@ const PortfoliosPage = () => {
   const handleCreatePortfolio = async (data: {
     name: string;
     description: string;
-    type: any; // PortfolioType
+    type: any;
   }) => {
     setIsCreating(true);
     try {
@@ -279,15 +287,49 @@ const PortfoliosPage = () => {
       });
       showToast("Успех", "Портфель успешно создан", "success");
       setIsCreateModalOpen(false);
-      reload(); // Перезагружаем список портфелей
+      reload();
     } catch (err: any) {
       showToast(
         "Ошибка",
         err.message || "Не удалось создать портфель",
         "danger",
       );
+      throw err;
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  // Обработчик удаления портфеля
+  const openDeleteModal = (e: React.MouseEvent, portfolioId: number) => {
+    e.stopPropagation(); // Предотвращаем открытие деталей при клике на корзину
+    setPortfolioToDelete(portfolioId);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleDeletePortfolio = async () => {
+    if (!portfolioToDelete) return;
+    setIsDeleting(true);
+    try {
+      await deletePortfolio(portfolioToDelete);
+      showToast("Успех", "Портфель удалён", "success");
+      setIsDeleteModalOpen(false);
+      setPortfolioToDelete(null);
+
+      // Если удалён текущий открытый портфель, закрываем его
+      if (selectedPortfolioId === portfolioToDelete) {
+        updateParams({ portfolioId: null });
+      }
+
+      reload(); // Обновляем список
+    } catch (err: any) {
+      showToast(
+        "Ошибка",
+        err.message || "Не удалось удалить портфель",
+        "danger",
+      );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -383,7 +425,7 @@ const PortfoliosPage = () => {
         </div>
         <button
           className={styles.createPortfolioButton}
-          onClick={() => setIsCreateModalOpen(true)} // <-- Открываем модалку
+          onClick={() => setIsCreateModalOpen(true)}
           disabled={isCreating}
         >
           {isCreating ? "Создание..." : "+ Создать портфель"}
@@ -443,11 +485,21 @@ const PortfoliosPage = () => {
                 >
                   <div className={styles.portfolioCardHeader}>
                     <h3>{portfolio.name}</h3>
-                    <span className={styles.portfolioType}>
-                      {portfolio.type
-                        ? TYPE_LABELS[portfolio.type] || portfolio.type
-                        : "Не указан"}
-                    </span>
+                    <div className={styles.portfolioCardActions}>
+                      <span className={styles.portfolioType}>
+                        {portfolio.type
+                          ? TYPE_LABELS[portfolio.type] || portfolio.type
+                          : "Не указан"}
+                      </span>
+                      <button
+                        className={styles.deleteIconButton}
+                        onClick={(e) => openDeleteModal(e, portfolio.id)}
+                        title="Удалить портфель"
+                        aria-label="Удалить портфель"
+                      >
+                        🗑️
+                      </button>
+                    </div>
                   </div>
 
                   <div className={styles.portfolioCardStats}>
@@ -478,17 +530,27 @@ const PortfoliosPage = () => {
 
       {selectedPortfolio && (
         <section className={styles.portfolioDetails}>
-          {/* ... (детали портфеля без изменений, с табами) ... */}
           <div className={styles.portfolioDetailsHeader}>
             <div>
               <h2 className={styles.sectionTitle}>{selectedPortfolio.name}</h2>
             </div>
-            <button
-              className={styles.metadataButton}
-              onClick={() => updateParams({ portfolioId: null })}
-            >
-              Закрыть
-            </button>
+            <div className={styles.detailsActions}>
+              <button
+                className={styles.deleteButton}
+                onClick={() => {
+                  setPortfolioToDelete(selectedPortfolio.id);
+                  setIsDeleteModalOpen(true);
+                }}
+              >
+                Удалить портфель
+              </button>
+              <button
+                className={styles.metadataButton}
+                onClick={() => updateParams({ portfolioId: null })}
+              >
+                Закрыть
+              </button>
+            </div>
           </div>
 
           {detailsLoading ? (
@@ -641,6 +703,37 @@ const PortfoliosPage = () => {
         onCreate={handleCreatePortfolio}
         existingNames={portfolios.map((p) => p.name)}
       />
+
+      {/* Модалка подтверждения удаления */}
+      <Modal
+        show={isDeleteModalOpen}
+        onHide={() => setIsDeleteModalOpen(false)}
+        centered
+        contentClassName={styles.deleteModalContent}
+      >
+        <Modal.Header closeButton closeVariant="white">
+          <Modal.Title>Удаление портфеля</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          Вы уверены, что хотите удалить портфель? Это действие нельзя отменить.
+        </Modal.Body>
+        <Modal.Footer>
+          <Button
+            variant="outline-secondary"
+            onClick={() => setIsDeleteModalOpen(false)}
+            disabled={isDeleting}
+          >
+            Отмена
+          </Button>
+          <Button
+            variant="danger"
+            onClick={handleDeletePortfolio}
+            disabled={isDeleting}
+          >
+            {isDeleting ? "Удаление..." : "Удалить"}
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </div>
   );
 };
