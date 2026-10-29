@@ -7,9 +7,10 @@ import ForecastChart from "./ui/ForecastChart";
 import { SearchFilters } from "../../shared/ui/search-filters/SearchFilters";
 import { ForecastItem } from "./model/types";
 import { useForecasts } from "./model/useForecasts";
-import ErrorCard from "../../shared/ui/error-card/ErrorCard";
+import PageStateCard from "../../shared/ui/error-card/PageStateCard";
 import { useToast } from "../../shared/notifications/ToastContext";
 import { useCurrency } from "../../shared/currency/CurrencyContext";
+import { useAuth } from "../../shared/auth/AuthContext";
 
 const AVAILABLE_TYPES = [
   { value: "lse", label: "LSE (Любляна)" },
@@ -25,8 +26,8 @@ const ForecastsPage = () => {
     null,
   );
 
-  // ✅ Берем валюту и курсы из контекста
   const { selectedCurrency, rates } = useCurrency();
+  const { isAuthenticated, login } = useAuth();
 
   const [showSlowWarning, setShowSlowWarning] = useState(false);
   const [showEmptyWarning, setShowEmptyWarning] = useState(false);
@@ -37,7 +38,6 @@ const ForecastsPage = () => {
 
   const handleRetry = async () => {
     try {
-      // ✅ Передаем true, чтобы не сбрасывать error и isLoading (убирает моргание)
       await reload(true);
     } catch (err: any) {
       showToast(
@@ -62,26 +62,30 @@ const ForecastsPage = () => {
     [forecasts, searchType, searchIsin],
   );
 
-  // ✅ Если есть ошибка и мы не грузимся, показываем только ErrorCard
+  if (!isAuthenticated) {
+    return (
+      <div className={styles.forecastsPage}>
+        <PageStateCard
+          icon="🔒"
+          title="Требуется авторизация"
+          message="Войдите, чтобы просматривать прогнозы."
+          retryLabel="Войти / Зарегистрироваться"
+          onRetry={login}
+        />
+      </div>
+    );
+  }
+
   if (error && !isLoading) {
     return (
       <div className={styles.forecastsPage}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            minHeight: "60vh",
-          }}
-        >
-          <ErrorCard
-            icon={error.includes("авторизац") ? "🔒" : "⚠️"}
-            title={error.includes("авторизац") ? "Требуется вход" : "Ошибка"}
-            message={error}
-            retryLabel="Повторить"
-            onRetry={handleRetry}
-          />
-        </div>
+        <PageStateCard
+          icon={error.includes("авторизац") ? "🔒" : "⚠️"}
+          title={error.includes("авторизац") ? "Требуется вход" : "Ошибка"}
+          message={error}
+          retryLabel="Повторить"
+          onRetry={handleRetry}
+        />
       </div>
     );
   }

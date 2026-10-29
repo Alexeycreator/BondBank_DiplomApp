@@ -3,7 +3,7 @@ import { Toast, ToastContainer } from "react-bootstrap";
 import styles from "./BondsPage.module.css";
 import NotFoundPage from "../errorPages/NotFoundPage";
 import BadRequestPage from "../errorPages/BadRequestPage";
-import ErrorCard from "../../shared/ui/error-card/ErrorCard";
+import PageStateCard from "../../shared/ui/error-card/PageStateCard";
 import { useAuth } from "../../shared/auth/AuthContext";
 import { BondType, BondView } from "../../entities/bond/model/bonds";
 import { BondsInfo } from "../../entities/bond/model/bonds-info";
@@ -29,7 +29,7 @@ import BondDetailsModal from "./ui/BondDetailsModal/BondDetailsModal";
 
 const BondsPage = () => {
   const { searchParams, updateParams } = useUrlQuery();
-  const { isAdmin, isAuthenticated } = useAuth();
+  const { isAdmin, isAuthenticated, login } = useAuth();
   const { theme } = useTheme();
   const { selectedCurrency, rates: currencyRatesByCode } = useCurrency();
   const {
@@ -280,6 +280,20 @@ const BondsPage = () => {
     },
   ];
 
+  if (!isAuthenticated) {
+    return (
+      <div className={styles.bondsPage}>
+        <PageStateCard
+          icon="🔒"
+          title="Требуется авторизация"
+          message="Войдите, чтобы просматривать облигации."
+          retryLabel="Войти / Зарегистрироваться"
+          onRetry={login}
+        />
+      </div>
+    );
+  }
+
   if (badRequest)
     return (
       <BadRequestPage
@@ -300,9 +314,9 @@ const BondsPage = () => {
   if (loadError)
     return (
       <div className={styles.bondsPage}>
-        <ErrorCard
-          icon="⚠️"
-          title="Ошибка"
+        <PageStateCard
+          icon={loadError.includes("авторизац") ? "🔒" : "⚠️"}
+          title={loadError.includes("авторизац") ? "Требуется вход" : "Ошибка"}
           message={loadError}
           retryLabel="Повторить"
           onRetry={() => {
