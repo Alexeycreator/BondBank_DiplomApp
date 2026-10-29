@@ -11,42 +11,24 @@ import {
 
 // Функция для форматирования телефона
 const formatPhoneNumber = (value: string): string => {
-  // Оставляем только цифры
   let digits = value.replace(/\D/g, "");
-
-  // Если пусто — возвращаем пустую строку
   if (!digits) return "";
 
-  // Обработка начала ввода:
-  // Если пользователь ввел 7 или 8, запоминаем это как первую цифру
-  // (Остальные будут отброшены, если их больше 11)
   let prefix = "";
   if (digits[0] === "7" || digits[0] === "8") {
     prefix = digits[0];
     digits = digits.slice(1);
   } else {
-    // Если начал вводить не с 7/8, считаем, что это код без префикса,
-    // автоматически подставляем +7 (или 8, если так удобнее)
     prefix = "+7";
   }
 
-  // Ограничиваем до 10 цифр (после префикса)
   digits = digits.slice(0, 10);
-
   let formatted = prefix;
 
-  if (digits.length > 0) {
-    formatted += ` (${digits.slice(0, 3)}`;
-  }
-  if (digits.length > 3) {
-    formatted += `) ${digits.slice(3, 6)}`;
-  }
-  if (digits.length > 6) {
-    formatted += `-${digits.slice(6, 8)}`;
-  }
-  if (digits.length > 8) {
-    formatted += `-${digits.slice(8, 10)}`;
-  }
+  if (digits.length > 0) formatted += ` (${digits.slice(0, 3)}`;
+  if (digits.length > 3) formatted += `) ${digits.slice(3, 6)}`;
+  if (digits.length > 6) formatted += `-${digits.slice(6, 8)}`;
+  if (digits.length > 8) formatted += `-${digits.slice(8, 10)}`;
 
   return formatted;
 };
@@ -56,19 +38,27 @@ const isValidPhone = (phone: string) => {
   return digits.length === 11;
 };
 
+// Валидация ИНН (10 или 12 цифр)
+const isValidInn = (inn: string) => {
+  const digits = inn.replace(/\D/g, "");
+  return digits.length === 10 || digits.length === 12;
+};
+
 const ProfilePage = () => {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
 
-  // Флаг для предотвращения дублирования запросов в Strict Mode
   const isMountedRef = useRef(true);
-  // Сохраняем showToast в ref, чтобы не добавлять его в зависимости useEffect
   const showToastRef = useRef(showToast);
 
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
+  // Аккордеон
+  const [activeAccordion, setActiveAccordion] = useState<string | null>("0");
+
+  // Данные формы личных данных
   const [formData, setFormData] = useState({
     lastName: "",
     firstName: "",
@@ -77,15 +67,22 @@ const ProfilePage = () => {
     phone: "",
   });
 
+  // Данные документов (ИНН, Паспорт, СНИЛС)
   const [docData, setDocData] = useState({
     inn: "",
     passportSeries: "",
     passportNumber: "",
     passportIssuedBy: "",
     passportIssueDate: "",
-    snils: "",
+    passportDepartmentCode: "",
+    passportGender: "",
+    passportDateOfBirth: "",
+    passportPlaceOfBirth: "",
+    snilsNumber: "",
+    snilsRegistrationDate: "",
   });
 
+  // Данные для смены пароля
   const [passwords, setPasswords] = useState({
     current: "",
     new: "",
@@ -130,16 +127,6 @@ const ProfilePage = () => {
           passportResult.status === "rejected" ||
           snilsResult.status === "rejected"
         ) {
-          console.error("Не удалось загрузить данные документов профиля:", {
-            passportError:
-              passportResult.status === "rejected"
-                ? passportResult.reason
-                : undefined,
-            snilsError:
-              snilsResult.status === "rejected"
-                ? snilsResult.reason
-                : undefined,
-          });
           showToastRef.current(
             "Предупреждение",
             "Не удалось загрузить данные документов профиля",
@@ -157,11 +144,18 @@ const ProfilePage = () => {
             : "",
           passportIssuedBy: passport?.issuedBy || "",
           passportIssueDate: passport?.dateOfIssue || "",
-          snils: snils?.number || "",
+          passportDepartmentCode: passport?.departmentCode || "",
+          passportGender:
+            passport?.gender !== undefined && passport?.gender !== null
+              ? String(passport.gender)
+              : "",
+          passportDateOfBirth: passport?.dateOfBirth || "",
+          passportPlaceOfBirth: passport?.placeOfBirth || "",
+          snilsNumber: snils?.number || "",
+          snilsRegistrationDate: snils?.registrationDate || "",
         });
       } catch (error: unknown) {
         if (!isMountedRef.current) return;
-        console.error("Ошибка загрузки профиля:", error);
         showToastRef.current(
           "Ошибка",
           "Не удалось загрузить данные профиля",
@@ -177,8 +171,8 @@ const ProfilePage = () => {
     return () => {
       isMountedRef.current = false;
     };
-  }, []); // Пустой массив зависимостей — эффект сработает 1 раз
-  
+  }, []);
+
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatPhoneNumber(e.target.value);
     setFormData({ ...formData, phone: formatted });
@@ -188,12 +182,12 @@ const ProfilePage = () => {
   const handleCancelEdit = () => {
     setIsEditing(false);
     setErrors({});
-    // Сбрасываем данные, перезапрашивая их (или можно сохранить исходные)
-    // Для простоты просто переключаем режим, данные в стейте остаются текущими
   };
 
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
+
+    // Валидация личных данных
     if (!formData.lastName.trim()) newErrors.lastName = "Введите фамилию";
     if (!formData.firstName.trim()) newErrors.firstName = "Введите имя";
     if (!formData.phone.trim()) {
@@ -201,15 +195,89 @@ const ProfilePage = () => {
     } else if (!isValidPhone(formData.phone)) {
       newErrors.phone = "Телефон должен содержать 11 цифр";
     }
+
+    // Валидация ИНН
+    if (docData.inn && !isValidInn(docData.inn)) {
+      newErrors.inn = "ИНН должен содержать 10 или 12 цифр";
+    }
+
+    // Валидация паспорта
+    if (!docData.passportSeries.trim()) {
+      newErrors.passportSeries = "Введите серию паспорта";
+    } else if (docData.passportSeries.length !== 4) {
+      newErrors.passportSeries = "Серия должна содержать 4 цифры";
+    }
+
+    if (!docData.passportNumber.trim()) {
+      newErrors.passportNumber = "Введите номер паспорта";
+    } else if (docData.passportNumber.length !== 6) {
+      newErrors.passportNumber = "Номер должен содержать 6 цифр";
+    }
+
+    if (!docData.passportIssuedBy.trim()) {
+      newErrors.passportIssuedBy = "Введите кем выдан";
+    }
+    if (!docData.passportIssueDate) {
+      newErrors.passportIssueDate = "Введите дату выдачи";
+    }
+    if (!docData.passportDepartmentCode.trim()) {
+      newErrors.passportDepartmentCode = "Введите код подразделения";
+    }
+    if (!docData.passportGender) {
+      newErrors.passportGender = "Выберите пол";
+    }
+    if (!docData.passportDateOfBirth) {
+      newErrors.passportDateOfBirth = "Введите дату рождения";
+    }
+    if (!docData.passportPlaceOfBirth.trim()) {
+      newErrors.passportPlaceOfBirth = "Введите место рождения";
+    }
+
+    // Валидация СНИЛС
+    if (!docData.snilsNumber.trim()) {
+      newErrors.snilsNumber = "Введите номер СНИЛС";
+    }
+
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+
+    if (Object.keys(newErrors).length > 0) {
+      // Находим первое поле с ошибкой и переключаем аккордеон на него
+      if (newErrors.inn) setActiveAccordion("0");
+      else if (
+        newErrors.passportSeries ||
+        newErrors.passportNumber ||
+        newErrors.passportIssuedBy ||
+        newErrors.passportIssueDate ||
+        newErrors.passportDepartmentCode ||
+        newErrors.passportGender ||
+        newErrors.passportDateOfBirth ||
+        newErrors.passportPlaceOfBirth
+      )
+        setActiveAccordion("1");
+      else if (newErrors.snilsNumber) setActiveAccordion("2");
+
+      // Прокручиваем к первому ошибочному полю
+      setTimeout(() => {
+        const firstErrorElement = document.querySelector(
+          `.${styles.inputError}`,
+        );
+        if (firstErrorElement) {
+          firstErrorElement.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        }
+      }, 100);
+
+      showToast("Ошибка", "Проверьте правильность заполнения полей", "danger");
+      return false;
+    }
+
+    return true;
   };
 
   const handleSaveProfile = () => {
-    if (!validateForm()) {
-      showToast("Ошибка", "Проверьте правильность заполнения полей", "danger");
-      return;
-    }
+    if (!validateForm()) return;
     showToast("Успех", "Данные профиля сохранены (локально)", "success");
     setIsEditing(false);
   };
@@ -401,115 +469,325 @@ const ProfilePage = () => {
         <Tab eventKey="documents" title="📄 Документы">
           <div className="pt-3">
             <div className={styles.formContainer}>
-              <Accordion defaultActiveKey="0" className={styles.darkAccordion}>
+              {/* Используем controlled аккордеон */}
+              <Accordion
+                activeKey={activeAccordion}
+                onSelect={(key) => setActiveAccordion(key as string | null)}
+                className={styles.darkAccordion}
+              >
                 <Accordion.Item eventKey="0">
                   <Accordion.Header>📄 ИНН</Accordion.Header>
                   <Accordion.Body>
                     <Form.Group className="mb-3" controlId="innDoc">
-                      <Form.Label>Номер ИНН</Form.Label>
+                      <Form.Label>
+                        Номер ИНН <span className="text-danger">*</span>
+                      </Form.Label>
                       <Form.Control
                         type="text"
                         value={docData.inn}
-                        onChange={(e) =>
-                          setDocData({ ...docData, inn: e.target.value })
-                        }
-                        className={styles.darkInput}
-                        placeholder="Не указан"
+                        onChange={(e) => {
+                          setDocData({ ...docData, inn: e.target.value });
+                          if (errors.inn) setErrors({ ...errors, inn: "" });
+                        }}
+                        className={`${styles.darkInput} ${errors.inn ? styles.inputError : ""}`}
+                        placeholder="123456789012"
                         disabled={!isEditing}
                       />
+                      {errors.inn && (
+                        <div className={styles.fieldError}>{errors.inn}</div>
+                      )}
                     </Form.Group>
                   </Accordion.Body>
                 </Accordion.Item>
+
                 <Accordion.Item eventKey="1">
                   <Accordion.Header>📕 Паспорт</Accordion.Header>
                   <Accordion.Body>
                     <Form>
                       <div className={styles.formRow}>
                         <Form.Group className="mb-3" controlId="passportSeries">
-                          <Form.Label>Серия</Form.Label>
+                          <Form.Label>
+                            Серия <span className="text-danger">*</span>
+                          </Form.Label>
                           <Form.Control
                             type="text"
                             value={docData.passportSeries}
-                            onChange={(e) =>
-                              setDocData({
-                                ...docData,
-                                passportSeries: e.target.value,
-                              })
-                            }
-                            className={styles.darkInput}
+                            onChange={(e) => {
+                              const val = e.target.value
+                                .replace(/\D/g, "")
+                                .slice(0, 4);
+                              setDocData({ ...docData, passportSeries: val });
+                              if (errors.passportSeries)
+                                setErrors({ ...errors, passportSeries: "" });
+                            }}
+                            className={`${styles.darkInput} ${errors.passportSeries ? styles.inputError : ""}`}
                             placeholder="0000"
                             disabled={!isEditing}
                           />
+                          {errors.passportSeries && (
+                            <div className={styles.fieldError}>
+                              {errors.passportSeries}
+                            </div>
+                          )}
                         </Form.Group>
                         <Form.Group className="mb-3" controlId="passportNumber">
-                          <Form.Label>Номер</Form.Label>
+                          <Form.Label>
+                            Номер <span className="text-danger">*</span>
+                          </Form.Label>
                           <Form.Control
                             type="text"
                             value={docData.passportNumber}
-                            onChange={(e) =>
-                              setDocData({
-                                ...docData,
-                                passportNumber: e.target.value,
-                              })
-                            }
-                            className={styles.darkInput}
+                            onChange={(e) => {
+                              const val = e.target.value
+                                .replace(/\D/g, "")
+                                .slice(0, 6);
+                              setDocData({ ...docData, passportNumber: val });
+                              if (errors.passportNumber)
+                                setErrors({ ...errors, passportNumber: "" });
+                            }}
+                            className={`${styles.darkInput} ${errors.passportNumber ? styles.inputError : ""}`}
                             placeholder="000000"
                             disabled={!isEditing}
                           />
+                          {errors.passportNumber && (
+                            <div className={styles.fieldError}>
+                              {errors.passportNumber}
+                            </div>
+                          )}
                         </Form.Group>
                       </div>
                       <Form.Group className="mb-3" controlId="passportIssuedBy">
-                        <Form.Label>Кем выдан</Form.Label>
+                        <Form.Label>
+                          Кем выдан <span className="text-danger">*</span>
+                        </Form.Label>
                         <Form.Control
                           type="text"
                           value={docData.passportIssuedBy}
-                          onChange={(e) =>
+                          onChange={(e) => {
                             setDocData({
                               ...docData,
                               passportIssuedBy: e.target.value,
-                            })
-                          }
-                          className={styles.darkInput}
+                            });
+                            if (errors.passportIssuedBy)
+                              setErrors({ ...errors, passportIssuedBy: "" });
+                          }}
+                          className={`${styles.darkInput} ${errors.passportIssuedBy ? styles.inputError : ""}`}
                           placeholder="ОУФМС России по г. Москве"
                           disabled={!isEditing}
                         />
+                        {errors.passportIssuedBy && (
+                          <div className={styles.fieldError}>
+                            {errors.passportIssuedBy}
+                          </div>
+                        )}
                       </Form.Group>
+                      <div className={styles.formRow}>
+                        <Form.Group
+                          className="mb-3"
+                          controlId="passportIssueDate"
+                        >
+                          <Form.Label>
+                            Дата выдачи <span className="text-danger">*</span>
+                          </Form.Label>
+                          <Form.Control
+                            type="date"
+                            value={docData.passportIssueDate}
+                            onChange={(e) => {
+                              setDocData({
+                                ...docData,
+                                passportIssueDate: e.target.value,
+                              });
+                              if (errors.passportIssueDate)
+                                setErrors({ ...errors, passportIssueDate: "" });
+                            }}
+                            className={`${styles.darkInput} ${errors.passportIssueDate ? styles.inputError : ""}`}
+                            disabled={!isEditing}
+                          />
+                          {errors.passportIssueDate && (
+                            <div className={styles.fieldError}>
+                              {errors.passportIssueDate}
+                            </div>
+                          )}
+                        </Form.Group>
+                        <Form.Group
+                          className="mb-3"
+                          controlId="passportDepartmentCode"
+                        >
+                          <Form.Label>
+                            Код подразделения{" "}
+                            <span className="text-danger">*</span>
+                          </Form.Label>
+                          <Form.Control
+                            type="text"
+                            value={docData.passportDepartmentCode}
+                            onChange={(e) => {
+                              setDocData({
+                                ...docData,
+                                passportDepartmentCode: e.target.value,
+                              });
+                              if (errors.passportDepartmentCode)
+                                setErrors({
+                                  ...errors,
+                                  passportDepartmentCode: "",
+                                });
+                            }}
+                            className={`${styles.darkInput} ${errors.passportDepartmentCode ? styles.inputError : ""}`}
+                            placeholder="770-001"
+                            disabled={!isEditing}
+                          />
+                          {errors.passportDepartmentCode && (
+                            <div className={styles.fieldError}>
+                              {errors.passportDepartmentCode}
+                            </div>
+                          )}
+                        </Form.Group>
+                      </div>
+                      <div className={styles.formRow}>
+                        <Form.Group className="mb-3" controlId="passportGender">
+                          <Form.Label>
+                            Пол <span className="text-danger">*</span>
+                          </Form.Label>
+                          <Form.Select
+                            value={docData.passportGender}
+                            onChange={(e) => {
+                              setDocData({
+                                ...docData,
+                                passportGender: e.target.value,
+                              });
+                              if (errors.passportGender)
+                                setErrors({ ...errors, passportGender: "" });
+                            }}
+                            className={`${styles.darkInput} ${errors.passportGender ? styles.inputError : ""}`}
+                            disabled={!isEditing}
+                          >
+                            <option value="">Выберите пол</option>
+                            <option value="Male">Мужской</option>
+                            <option value="Female">Женский</option>
+                          </Form.Select>
+                          {errors.passportGender && (
+                            <div className={styles.fieldError}>
+                              {errors.passportGender}
+                            </div>
+                          )}
+                        </Form.Group>
+                        <Form.Group
+                          className="mb-3"
+                          controlId="passportDateOfBirth"
+                        >
+                          <Form.Label>
+                            Дата рождения <span className="text-danger">*</span>
+                          </Form.Label>
+                          <Form.Control
+                            type="date"
+                            value={docData.passportDateOfBirth}
+                            onChange={(e) => {
+                              setDocData({
+                                ...docData,
+                                passportDateOfBirth: e.target.value,
+                              });
+                              if (errors.passportDateOfBirth)
+                                setErrors({
+                                  ...errors,
+                                  passportDateOfBirth: "",
+                                });
+                            }}
+                            className={`${styles.darkInput} ${errors.passportDateOfBirth ? styles.inputError : ""}`}
+                            disabled={!isEditing}
+                          />
+                          {errors.passportDateOfBirth && (
+                            <div className={styles.fieldError}>
+                              {errors.passportDateOfBirth}
+                            </div>
+                          )}
+                        </Form.Group>
+                      </div>
                       <Form.Group
                         className="mb-3"
-                        controlId="passportIssueDate"
+                        controlId="passportPlaceOfBirth"
                       >
-                        <Form.Label>Дата выдачи</Form.Label>
+                        <Form.Label>
+                          Место рождения <span className="text-danger">*</span>
+                        </Form.Label>
                         <Form.Control
-                          type="date"
-                          value={docData.passportIssueDate}
-                          onChange={(e) =>
+                          type="text"
+                          value={docData.passportPlaceOfBirth}
+                          onChange={(e) => {
                             setDocData({
                               ...docData,
-                              passportIssueDate: e.target.value,
-                            })
-                          }
-                          className={styles.darkInput}
+                              passportPlaceOfBirth: e.target.value,
+                            });
+                            if (errors.passportPlaceOfBirth)
+                              setErrors({
+                                ...errors,
+                                passportPlaceOfBirth: "",
+                              });
+                          }}
+                          className={`${styles.darkInput} ${errors.passportPlaceOfBirth ? styles.inputError : ""}`}
+                          placeholder="г. Москва"
                           disabled={!isEditing}
                         />
+                        {errors.passportPlaceOfBirth && (
+                          <div className={styles.fieldError}>
+                            {errors.passportPlaceOfBirth}
+                          </div>
+                        )}
                       </Form.Group>
                     </Form>
                   </Accordion.Body>
                 </Accordion.Item>
+
                 <Accordion.Item eventKey="2">
                   <Accordion.Header>🪪 СНИЛС</Accordion.Header>
                   <Accordion.Body>
-                    <Form.Group className="mb-3" controlId="snils">
-                      <Form.Label>Номер СНИЛС</Form.Label>
+                    <Form.Group className="mb-3" controlId="snilsNumber">
+                      <Form.Label>
+                        Номер СНИЛС <span className="text-danger">*</span>
+                      </Form.Label>
                       <Form.Control
                         type="text"
-                        value={docData.snils}
-                        onChange={(e) =>
-                          setDocData({ ...docData, snils: e.target.value })
-                        }
-                        className={styles.darkInput}
+                        value={docData.snilsNumber}
+                        onChange={(e) => {
+                          setDocData({
+                            ...docData,
+                            snilsNumber: e.target.value,
+                          });
+                          if (errors.snilsNumber)
+                            setErrors({ ...errors, snilsNumber: "" });
+                        }}
+                        className={`${styles.darkInput} ${errors.snilsNumber ? styles.inputError : ""}`}
                         placeholder="123-456-789 00"
                         disabled={!isEditing}
                       />
+                      {errors.snilsNumber && (
+                        <div className={styles.fieldError}>
+                          {errors.snilsNumber}
+                        </div>
+                      )}
+                    </Form.Group>
+                    <Form.Group
+                      className="mb-3"
+                      controlId="snilsRegistrationDate"
+                    >
+                      <Form.Label>Дата регистрации</Form.Label>
+                      <Form.Control
+                        type="date"
+                        value={docData.snilsRegistrationDate}
+                        onChange={(e) => {
+                          setDocData({
+                            ...docData,
+                            snilsRegistrationDate: e.target.value,
+                          });
+                          if (errors.snilsRegistrationDate)
+                            setErrors({ ...errors, snilsRegistrationDate: "" });
+                        }}
+                        className={`${styles.darkInput} ${errors.snilsRegistrationDate ? styles.inputError : ""}`}
+                        disabled={!isEditing}
+                      />
+                      {errors.snilsRegistrationDate && (
+                        <div className={styles.fieldError}>
+                          {errors.snilsRegistrationDate}
+                        </div>
+                      )}
                     </Form.Group>
                   </Accordion.Body>
                 </Accordion.Item>
@@ -548,6 +826,7 @@ const ProfilePage = () => {
         </Tab>
 
         <Tab eventKey="security" title="🔒 Безопасность">
+          {/* ... содержимое вкладки Безопасность без изменений ... */}
           <div className="pt-3">
             <div className={styles.formContainer}>
               <Form>
