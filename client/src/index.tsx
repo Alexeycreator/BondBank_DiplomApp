@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import './shared/styles/typography.css';
 import './index.module.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '@flaticon/flaticon-uicons/css/all/all.css';

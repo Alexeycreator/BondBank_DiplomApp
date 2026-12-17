@@ -1,35 +1,36 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Toast, ToastContainer } from "react-bootstrap";
+import React, { useCallback, useMemo, useState } from "react";
 import styles from "./BondsPage.module.css";
 import NotFoundPage from "../errorPages/NotFoundPage";
 import BadRequestPage from "../errorPages/BadRequestPage";
 import PageStateCard from "../../shared/ui/error-card/PageStateCard";
+import { AuthRequiredState } from "../../shared/ui/auth-required/AuthRequiredState";
+import { LoadWarningToasts } from "../../shared/ui/load-warning-toasts/LoadWarningToasts";
+import { bondExchangeFilterOptions } from "../../entities/bond/model/exchange-filter-options";
 import { useAuth } from "../../shared/auth/AuthContext";
 import { BondType, BondView } from "../../entities/bond/model/bonds";
-import { BondsInfo } from "../../entities/bond/model/bonds-info";
 import {
-  BOND_TYPE_LABELS,
   formatBondNumber,
   isBondType,
   mapBondsInfoToViews,
 } from "../../entities/bond/model/bond-mappers";
-import { DataTable, TableColumn } from "../../shared/ui/data-table/DataTable";
-import { StatusBadge } from "../../shared/ui/status-badge/StatusBadge";
 import { useUrlQuery } from "../../shared/lib/routing/useUrlQuery";
 import { useTheme } from "../../shared/theme/ThemeContext";
 import { useCurrency } from "../../shared/currency/CurrencyContext";
 import { useBondsData } from "./hooks/useBondsData";
 import { useBondSearch } from "./hooks/useBondSearch";
 import { useBondHistory } from "./hooks/useBondHistory";
+import { useBondUrlIsin } from "./hooks/useBondUrlIsin";
+import { useBondsListControls } from "./hooks/useBondsListControls";
+import { useBondTableColumns } from "./hooks/useBondTableColumns";
 import { getBondDetailRows } from "./model/bondDetails";
-import { SortDirection, SortField } from "./model/types";
+import { BOND_SORT_OPTIONS } from "./model/sortOptions";
 import BondsHeader from "./ui/BondsHeader";
 import BondsTableSection from "./ui/BondsTableSection";
 import BondDetailsModal from "./ui/BondDetailsModal/BondDetailsModal";
 
 const BondsPage = () => {
   const { searchParams, updateParams } = useUrlQuery();
-  const { isAdmin, isAuthenticated, login } = useAuth();
+  const { isAdmin, isAuthenticated } = useAuth();
   const { theme } = useTheme();
   const { selectedCurrency, rates: currencyRatesByCode } = useCurrency();
   const {
@@ -74,121 +75,49 @@ const BondsPage = () => {
 
   const [searchType, setSearchType] = useState("");
   const [searchIsin, setSearchIsin] = useState("");
-  const [selectedBond, setSelectedBond] = useState<BondView | null>(null);
-  const [notFound, setNotFound] = useState(false);
-  const [badRequest, setBadRequest] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(pageFromUrl);
-  const [pageSize, setPageSize] = useState(50);
-  const [sortField, setSortField] = useState<SortField | null>(null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const {
+    selectedBond,
+    setSelectedBond,
+    notFound,
+    setNotFound,
+    badRequest,
+    setBadRequest,
+    isModalOpen,
+    setIsModalOpen,
+  } = useBondUrlIsin(isinFromUrl, bondsData);
+
+  const list = useBondsListControls({
+    bondsData,
+    serverBonds,
+    searchType,
+    searchIsin,
+    pageFromUrl,
+    searchParams,
+    updateParams,
+  });
+
+  const bondColumns = useBondTableColumns({
+    selectedCurrency,
+    currencyRatesByCode,
+    getSortIcon: list.getSortIcon,
+    handleSort: list.handleSort,
+  });
 
   const history = useBondHistory(selectedBond);
 
-  useEffect(() => {
-    setNotFound(false);
-    setBadRequest(null);
-    setSelectedBond(null);
-    if (!isinFromUrl) return;
-    if (isinFromUrl.trim() === "") {
-      setBadRequest("ISIN не может быть пустым или состоять из пробелов");
-      return;
-    }
-    if (isinFromUrl.length !== 12) {
-      setBadRequest(
-        `ISIN должен содержать 12 символов, получено: ${isinFromUrl.length}`,
-      );
-      return;
-    }
-    const foundBond = bondsData.find(
-      (bond) => bond.isin.toLowerCase() === isinFromUrl.toLowerCase(),
-    );
-    if (foundBond) {
-      setSelectedBond(foundBond);
-      setIsModalOpen(true);
-    } else {
-      setNotFound(true);
-    }
-  }, [isinFromUrl, bondsData]);
-
-  useEffect(() => {
-    setCurrentPage(pageFromUrl);
-  }, [pageFromUrl]);
-
-  const displayBonds = useMemo(() => {
-    if (searchType || searchIsin) return serverBonds;
-    return bondsData;
-  }, [serverBonds, bondsData, searchType, searchIsin]);
-
-  const sortedBonds = useMemo(() => {
-    if (!sortField || !sortDirection) return displayBonds;
-    const direction = sortDirection === "asc" ? 1 : -1;
-    return [...displayBonds].sort((a, b) => {
-      const aVal = a[sortField];
-      const bVal = b[sortField];
-      if (aVal === null && bVal === null) return 0;
-      if (aVal === null) return 1;
-      if (bVal === null) return -1;
-      if (typeof aVal === "number" && typeof bVal === "number")
-        return (aVal - bVal) * direction;
-      return String(aVal).localeCompare(String(bVal), "ru") * direction;
-    });
-  }, [displayBonds, sortField, sortDirection]);
-
-  const totalPages = Math.max(1, Math.ceil(sortedBonds.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedBonds = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return sortedBonds.slice(start, start + pageSize);
-  }, [sortedBonds, safePage, pageSize]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-    if (searchParams.has("page")) updateParams({ page: null });
-  }, [searchType, searchIsin, updateParams]);
-
-  const handlePageChange = (page: number) => {
-    const clamped = Math.min(Math.max(1, page), totalPages);
-    if (clamped === safePage) return;
-    updateParams({ page: clamped === 1 ? null : String(clamped) });
-    setCurrentPage(clamped);
-  };
-
-  const handlePageSizeChange = (newSize: number) => {
-    setPageSize(newSize);
-    updateParams({ page: null });
-    setCurrentPage(1);
-  };
-
-  const handleSort = (field: SortField) => {
-    if (sortField !== field) {
-      setSortField(field);
-      setSortDirection("asc");
-      return;
-    }
-    if (sortDirection === "asc") setSortDirection("desc");
-    else if (sortDirection === "desc") {
-      setSortField(null);
-      setSortDirection(null);
-    } else setSortDirection("asc");
-  };
-
-  const getSortIcon = (field: SortField): string => {
-    if (sortField !== field) return "⇅";
-    if (sortDirection === "asc") return "▲";
-    if (sortDirection === "desc") return "▼";
-    return "⇅";
-  };
-
-  const formatPrice = (bond: BondView): string => {
-    const fromRate = currencyRatesByCode[bond.currency] ?? 1;
-    const toRate = currencyRatesByCode[selectedCurrency] ?? 1;
-    return `${formatBondNumber((bond.price * fromRate) / toRate)} ${selectedCurrency}`;
-  };
+  const formatPrice = useCallback(
+    (bond: BondView): string => {
+      const fromRate = currencyRatesByCode[bond.currency] ?? 1;
+      const toRate = currencyRatesByCode[selectedCurrency] ?? 1;
+      return `${formatBondNumber((bond.price * fromRate) / toRate)} ${selectedCurrency}`;
+    },
+    [selectedCurrency, currencyRatesByCode],
+  );
 
   const selectedBondDetails = useMemo(
     () => getBondDetailRows(selectedBond, formatPrice),
-    [selectedBond, selectedCurrency, currencyRatesByCode],
+    [selectedBond, formatPrice],
   );
 
   const handleBondClick = (bond: BondView) => {
@@ -198,7 +127,7 @@ const BondsPage = () => {
     setIsModalOpen(true);
     updateParams({
       isin: bond.isin,
-      ...(safePage > 1 ? { page: String(safePage) } : {}),
+      ...(list.safePage > 1 ? { page: String(list.safePage) } : {}),
     });
   };
 
@@ -207,90 +136,12 @@ const BondsPage = () => {
     await refreshAfterImport();
   };
 
-  const bondColumns: TableColumn<BondView>[] = [
-    { key: "num", title: "№", render: (_item, rowNumber) => rowNumber },
-    {
-      key: "name",
-      title: (
-        <>
-          Название{" "}
-          <span className={styles.sortIcon}>{getSortIcon("name")}</span>
-        </>
-      ),
-      onClick: () => handleSort("name"),
-    },
-    {
-      key: "isin",
-      title: (
-        <>
-          ISIN <span className={styles.sortIcon}>{getSortIcon("isin")}</span>
-        </>
-      ),
-      onClick: () => handleSort("isin"),
-      className: styles.isin,
-    },
-    {
-      key: "type",
-      title: (
-        <>
-          Тип <span className={styles.sortIcon}>{getSortIcon("type")}</span>
-        </>
-      ),
-      onClick: () => handleSort("type"),
-      render: (bond) => <StatusBadge variantType="type" value={bond.type} />,
-    },
-    {
-      key: "price",
-      title: (
-        <>
-          Цена{" "}
-          <span className={styles.headerCurrency}>({selectedCurrency})</span>{" "}
-          <span className={styles.sortIcon}>{getSortIcon("price")}</span>
-        </>
-      ),
-      onClick: () => handleSort("price"),
-      render: (bond) => formatPrice(bond),
-    },
-    {
-      key: "yield",
-      title: (
-        <>
-          Доходность{" "}
-          <span className={styles.sortIcon}>{getSortIcon("yield")}</span>
-        </>
-      ),
-      onClick: () => handleSort("yield"),
-      render: (bond) =>
-        bond.yield !== null ? (
-          <StatusBadge variantType="yield" value={bond.yield} />
-        ) : (
-          "—"
-        ),
-    },
-    {
-      key: "maturity",
-      title: (
-        <>
-          Дата погашения{" "}
-          <span className={styles.sortIcon}>{getSortIcon("maturity")}</span>
-        </>
-      ),
-      onClick: () => handleSort("maturity"),
-      render: (bond) => bond.maturity ?? "—",
-    },
-  ];
-
   if (!isAuthenticated) {
     return (
-      <div className={styles.bondsPage}>
-        <PageStateCard
-          icon="🔒"
-          title="Требуется авторизация"
-          message="Войдите, чтобы просматривать облигации."
-          retryLabel="Войти / Зарегистрироваться"
-          onRetry={login}
-        />
-      </div>
+      <AuthRequiredState
+        className={styles.bondsPage}
+        message="Войдите, чтобы просматривать облигации."
+      />
     );
   }
 
@@ -327,60 +178,35 @@ const BondsPage = () => {
       </div>
     );
 
-  const searchAvailableTypes = typeBonds.map((type) => ({
-    value: type,
-    label: BOND_TYPE_LABELS[type],
-  }));
+  const searchAvailableTypes = bondExchangeFilterOptions(typeBonds);
 
   return (
     <div className={styles.bondsPage}>
-      <ToastContainer
-        position="top-end"
-        className="p-3"
-        style={{ position: "fixed", zIndex: 9999 }}
-      >
-        <Toast
-          show={showSlowWarning}
-          onClose={() => setShowSlowWarning(false)}
-          bg="warning"
-          delay={15000}
-          autohide
-        >
-          <Toast.Header>
-            <strong className="me-auto">
-              ⏳ Загрузка занимает много времени
-            </strong>
-          </Toast.Header>
-          <Toast.Body className="text-dark">
-            Данных слишком много. Загрузка может занять больше минуты.
-          </Toast.Body>
-        </Toast>
-        <Toast
-          show={showEmptyWarning}
-          onClose={() => setShowEmptyWarning(false)}
-          bg="primary"
-          delay={15000}
-          autohide
-        >
-          <Toast.Header>
-            <strong className="me-auto">📭 Облигаций нет в системе</strong>
-          </Toast.Header>
-          <Toast.Body className="text-white">
-            Упс, облигаций нет в системе. Обратитесь в поддержку.
-          </Toast.Body>
-        </Toast>
-      </ToastContainer>
+      <LoadWarningToasts
+        slow={{
+          show: showSlowWarning,
+          onClose: () => setShowSlowWarning(false),
+          title: "⏳ Загрузка занимает много времени",
+          body: "Данных слишком много. Загрузка может занять больше минуты.",
+        }}
+        empty={{
+          show: showEmptyWarning,
+          onClose: () => setShowEmptyWarning(false),
+          title: "📭 Облигаций нет в системе",
+          body: "Упс, облигаций нет в системе. Обратитесь в поддержку.",
+        }}
+      />
 
       <BondsHeader
         isAdmin={isAdmin}
         isAuthenticated={isAuthenticated}
-        bonds={sortedBonds}
+        bonds={list.sortedBonds}
         onImport={handleImport}
       />
 
       <BondsTableSection
-        bonds={sortedBonds}
-        pageBonds={paginatedBonds}
+        bonds={list.sortedBonds}
+        pageBonds={list.paginatedBonds}
         columns={bondColumns}
         loading={loading}
         isSearching={isSearching}
@@ -394,19 +220,21 @@ const BondsPage = () => {
         onResetSearch={() => {
           setSearchType("");
           setSearchIsin("");
-          setSortField(null);
-          setSortDirection(null);
+          list.resetSort();
           resetSearchResults();
         }}
         availableTypes={searchAvailableTypes}
         searchError={searchError}
         selectedBond={selectedBond}
         onBondClick={handleBondClick}
-        currentPage={safePage}
-        totalPages={totalPages}
-        pageSize={pageSize}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
+        currentPage={list.safePage}
+        totalPages={list.totalPages}
+        pageSize={list.pageSize}
+        onPageChange={list.handlePageChange}
+        onPageSizeChange={list.handlePageSizeChange}
+        sortValue={list.sortValue}
+        sortOptions={BOND_SORT_OPTIONS}
+        onSortChange={list.handleToolbarSort}
       />
 
       <BondDetailsModal

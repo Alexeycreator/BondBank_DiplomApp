@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import { AdminUserResponseDto } from "../../../entities/user/model/types";
 import { DataTable, TableColumn } from "../../../shared/ui/data-table/DataTable";
+import { FiltersCard, FilterToolbar } from "../../../shared/ui/filter-popover";
+import { FloatingField } from "../../../shared/ui/floating-field";
+import { formatDateTime } from "../../../shared/lib/format/formatDateTime";
 import styles from "../AdminPage.module.css";
 
 interface AdminUsersPanelProps {
@@ -10,9 +13,6 @@ interface AdminUsersPanelProps {
     search: string;
     onSearchChange: (value: string) => void;
 }
-
-const formatDate = (date: string | null): string =>
-    date ? new Date(date).toLocaleString("ru-RU") : "—";
 
 export function AdminUsersPanel({
     users,
@@ -46,20 +46,23 @@ export function AdminUsersPanel({
         { key: "login", title: "Логин" },
         { key: "emailAddress", title: "Email" },
         { key: "phoneNumber", title: "Телефон", render: (user) => user.phoneNumber || "—" },
-        { key: "lastLoginAt", title: "Последний вход", render: (user) => formatDate(user.lastLoginAt) },
+        { key: "lastLoginAt", title: "Последний вход", render: (user) => formatDateTime(user.lastLoginAt) },
     ];
 
     return (
         <section className={styles.section}>
-            <div className={styles.controls}>
-                <input
-                    type="text"
-                    placeholder="Поиск по ФИО, логину, email..."
-                    value={search}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    className={styles.searchInput}
-                />
-            </div>
+            <FiltersCard>
+                <FilterToolbar>
+                    <FloatingField
+                        id="admin-users-search"
+                        className={styles.searchFloating}
+                        label="Поиск по ФИО, логину, email"
+                        type="search"
+                        value={search}
+                        onChange={(event) => onSearchChange(event.target.value)}
+                    />
+                </FilterToolbar>
+            </FiltersCard>
             {error && <div role="alert" className={styles.noData}>{error}</div>}
             <DataTable
                 data={filteredUsers}

@@ -79,7 +79,7 @@
 .sortIcon {
     display: inline-block;
     font-size: 11px;
-    color: var(--primary, #4fc3f7) !important;
+    color: var(--accent) !important;
     margin-left: 4px;
     opacity: 0.8;
 }
@@ -91,15 +91,17 @@
 }
 
 /* ✅ Убираем разделители при выборе строки */
+.selectedRow .bodyCell,
 .selectedRow td {
-    background-color: rgba(79, 195, 247, 0.15) !important;
+    background-color: color-mix(in srgb, var(--accent) 16%, transparent) !important;
     color: var(--text-primary, #ffffff) !important;
     border-top: 1px solid transparent !important;
     border-bottom: 1px solid transparent !important;
 }
 
+.selectedRow .bodyCell:first-child,
 .selectedRow td:first-child {
-    border-left: 3px solid var(--primary, #4fc3f7) !important;
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 /* ==================== ПАГИНАЦИЯ ==================== */

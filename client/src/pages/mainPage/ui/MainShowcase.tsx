@@ -1,4 +1,4 @@
-import { Carousel, Table } from "react-bootstrap";
+import { Carousel } from "react-bootstrap";
 import styles from "../MainPage.module.css";
 import { HOME_SHOWCASE_BARS, HOME_SHOWCASE_BONDS } from "../model/content";
 
@@ -17,23 +17,14 @@ const MainShowcase = () => (
       <Carousel.Item>
         <div className={`${styles.carouselSlide} ${styles.slide2Bg}`}>
           <div className={styles.mockupWindow}>
-            <h3 className={styles.mockupHeader} style={{ color: "#4fc3f7" }}>
-              📈 Каталог облигаций
-            </h3>
-            <Table
-              striped
-              bordered
-              hover
-              variant="dark"
-              size="sm"
-              style={{ marginBottom: 0 }}
-            >
+            <h3 className={styles.mockupHeader}>📈 Каталог облигаций</h3>
+            <table className={styles.showcaseMiniTable}>
               <thead>
-                <tr style={{ color: "#a0aabf" }}>
+                <tr>
                   <th>Название</th>
                   <th>ISIN</th>
                   <th>Тип</th>
-                  <th>Цена (RUB)</th>
+                  <th>Цена</th>
                   <th>Доходность</th>
                 </tr>
               </thead>
@@ -41,56 +32,29 @@ const MainShowcase = () => (
                 {HOME_SHOWCASE_BONDS.map((bond) => (
                   <tr key={bond.isin}>
                     <td>{bond.name}</td>
-                    <td style={{ color: "#4fc3f7" }}>{bond.isin}</td>
-                    <td>
-                      <span
-                        style={{
-                          background: bond.color,
-                          padding: "2px 8px",
-                          borderRadius: "4px",
-                          fontSize: "12px",
-                        }}
-                      >
-                        {bond.type}
-                      </span>
-                    </td>
-                    <td style={{ color: "#2ecc71" }}>{bond.price}</td>
-                    <td style={bond.yield !== "—" ? { color: "#2ecc71" } : {}}>
-                      {bond.yield}
-                    </td>
+                    <td>{bond.isin}</td>
+                    <td>{bond.type}</td>
+                    <td>{bond.price}</td>
+                    <td>{bond.yield}</td>
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </table>
           </div>
         </div>
       </Carousel.Item>
       <Carousel.Item>
         <div className={`${styles.carouselSlide} ${styles.slide3Bg}`}>
           <div className={styles.mockupWindow}>
-            <h3 className={styles.mockupHeader} style={{ color: "#818cf8" }}>
-              💼 Аналитика портфеля
-            </h3>
+            <h3 className={styles.mockupHeader}>💼 Аналитика портфеля</h3>
             <div className={styles.mockupGrid}>
               <div className={styles.mockupCard}>
-                <div
-                  style={{
-                    color: "#a0aabf",
-                    fontSize: "12px",
-                    marginBottom: "8px",
-                  }}
-                >
-                  Стоимость портфеля
-                </div>
-                <div
-                  style={{ color: "#2ecc71", fontSize: "24px", fontWeight: "bold" }}
-                >
-                  + 4.2%
-                </div>
+                <div className={styles.mockupMuted}>Стоимость портфеля</div>
+                <div className={styles.mockupMetric}>+ 4.2%</div>
                 <div className={styles.barChart}>
-                  {HOME_SHOWCASE_BARS.map((height, index) => (
+                  {HOME_SHOWCASE_BARS.map((height) => (
                     <div
-                      key={index}
+                      key={height}
                       className={styles.bar}
                       style={{ height: `${height}%` }}
                     />
@@ -98,25 +62,8 @@ const MainShowcase = () => (
                 </div>
               </div>
               <div className={styles.mockupCard}>
-                <div
-                  style={{
-                    color: "#a0aabf",
-                    fontSize: "12px",
-                    marginBottom: "8px",
-                  }}
-                >
-                  Распределение активов
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    height: "100px",
-                  }}
-                >
-                  <div className={styles.pieChart} />
-                </div>
+                <div className={styles.mockupMuted}>Распределение по типам</div>
+                <div className={styles.pieChart} />
               </div>
             </div>
           </div>

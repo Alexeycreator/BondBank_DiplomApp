@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { Pagination, Form, Button, InputGroup } from "react-bootstrap";
+import React, { useState, useEffect, useMemo } from "react";
+import { Pagination } from "react-bootstrap";
+import { FilterListPanel, FilterPopover } from "../filter-popover";
 import styles from "./PaginationControl.module.css";
 
 interface PaginationControlProps {
@@ -26,6 +27,15 @@ const PaginationControl: React.FC<PaginationControlProps> = ({
   useEffect(() => {
     setJumpPage("");
   }, [currentPage]);
+
+  const pageSizeItems = useMemo(
+    () =>
+      pageSizeOptions.map((size) => ({
+        value: String(size),
+        label: `${size} строк`,
+      })),
+    [pageSizeOptions],
+  );
 
   const getPageNumbers = (): (number | "...")[] => {
     const delta = 2;
@@ -66,39 +76,29 @@ const PaginationControl: React.FC<PaginationControlProps> = ({
     }
   };
 
-  const handleJumpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setJumpPage(e.target.value);
-  };
-
-  const handleJumpKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleJump();
-    }
-  };
+  if (totalPages <= 1 && pageSize === pageSizeOptions[0]) {
+    return null;
+  }
 
   return (
     <div className={styles.paginationContainer}>
-      {/* Слева: выбор количества строк */}
       <div className={styles.paginationSection}>
-        <span className={styles.label}>Строк на странице:</span>
-        
-        {/* ✅ Используем Form.Select из Bootstrap */}
-        <Form.Select
-          size="sm"
-          value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          className={styles.darkSelect}
-        >
-          {pageSizeOptions.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </Form.Select>
+        <span className={styles.label}>На странице</span>
+        <div className={styles.pageSizeTrigger}>
+          <FilterPopover
+            label="Строк на странице"
+            summary={String(pageSize)}
+            summaryMuted={false}
+          >
+            <FilterListPanel
+              items={pageSizeItems}
+              value={String(pageSize)}
+              onSelect={(value) => onPageSizeChange(Number(value))}
+            />
+          </FilterPopover>
+        </div>
       </div>
 
-      {/* По центру: пагинация */}
       <div className={styles.paginationCenter}>
         <Pagination className="mb-0">
           <Pagination.Prev
@@ -116,7 +116,7 @@ const PaginationControl: React.FC<PaginationControlProps> = ({
               >
                 {item}
               </Pagination.Item>
-            )
+            ),
           )}
           <Pagination.Next
             disabled={currentPage === totalPages}
@@ -125,27 +125,30 @@ const PaginationControl: React.FC<PaginationControlProps> = ({
         </Pagination>
       </div>
 
-      {/* Справа: переход на страницу */}
       <div className={styles.paginationSection}>
-        <span className={styles.label}>Перейти на:</span>
-        
-        {/* ✅ Используем InputGroup из Bootstrap */}
-        <InputGroup size="sm" className={styles.jumpInputGroup}>
-          <Form.Control
+        <span className={styles.label}>Страница</span>
+        <div className={styles.jumpInputGroup}>
+          <input
             type="number"
             min={1}
             max={totalPages}
             value={jumpPage}
-            onChange={handleJumpChange}
-            onKeyDown={handleJumpKeyDown}
+            onChange={(e) => setJumpPage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleJump();
+              }
+            }}
             onBlur={() => setJumpPage("")}
             placeholder={`1–${totalPages}`}
-            className={styles.darkInput}
+            className={styles.jumpInput}
+            aria-label="Номер страницы"
           />
-          <Button variant="outline-secondary" onClick={handleJump} className={styles.darkButton}>
-            ОК
-          </Button>
-        </InputGroup>
+        </div>
+        <button type="button" className={styles.jumpButton} onClick={handleJump}>
+          Перейти
+        </button>
         <span className={styles.label}>из {totalPages}</span>
       </div>
     </div>

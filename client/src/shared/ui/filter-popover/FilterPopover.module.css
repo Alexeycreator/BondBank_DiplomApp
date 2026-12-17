@@ -1,0 +1,187 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  white-space: nowrap;
+}
+
+.trigger:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised));
+}
+
+.triggerActive,
+.trigger[aria-expanded="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.triggerMuted {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.chevron {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1050;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  animation: popIn 0.15s ease-out;
+}
+
+.popoverAlignEnd {
+  left: auto;
+  right: 0;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panelLabel {
+  composes: capsLabel from "../../styles/uiPrimitives.module.css";
+}
+
+.radioGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.radioOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text-primary);
+  transition: background-color 0.15s;
+}
+
+.radioOption:hover {
+  background: var(--surface-raised);
+}
+
+.radioOption input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.listItem {
+  padding: 9px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: background-color 0.15s;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listItem:hover {
+  background: var(--surface-raised);
+}
+
+.listItemSelected {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-raised));
+  font-weight: 500;
+}
+
+.listItemButton {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.searchInput {
+  composes: control from "../../styles/uiPrimitives.module.css";
+  flex: 1;
+  min-width: 180px;
+}
+
+.inputError {
+  composes: controlError from "../../styles/uiPrimitives.module.css";
+}
+
+.resetButton {
+  composes: buttonGhost from "../../styles/uiPrimitives.module.css";
+}
+
+.shake {
+  composes: shake from "../../styles/uiPrimitives.module.css";
+}
+
+.errorBanner {
+  composes: errorBanner from "../../styles/uiPrimitives.module.css";
+  margin-top: 10px;
+}
+
+.filtersCard {
+  composes: surfacePanel from "../../styles/uiPrimitives.module.css";
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Spinner, Tab, Tabs, Modal, Button } from "react-bootstrap";
+import { Spinner, Tab, Tabs } from "react-bootstrap";
 import { useAuth } from "../../../shared/auth/AuthContext";
 import { useUrlQuery } from "../../../shared/lib/routing/useUrlQuery";
 import { useMyPortfolios } from "../../../entities/portfolio/model/useMyPortfolios";
@@ -12,54 +12,23 @@ import {
   deletePortfolio,
 } from "../../../entities/portfolio/api/portfoliosApi";
 import { PortfolioHistoryDto } from "../../../entities/portfolio/model/api-types";
+import { PortfolioType } from "../../../entities/portfolio/model/types";
 import { BondView } from "../../../entities/bond/model/bonds";
-import {
-  mapBondsInfoToViews,
-  formatBondNumber,
-} from "../../../entities/bond/model/bond-mappers";
+import { mapBondsInfoToViews } from "../../../entities/bond/model/bond-mappers";
 import { PortfolioCharts } from "../../../widgets/portfolio-charts/ui/PortfolioCharts";
-import {
-  DataTable,
-  TableColumn,
-} from "../../../shared/ui/data-table/DataTable";
-import { StatusBadge } from "../../../shared/ui/status-badge/StatusBadge";
-import { ApiRequestError } from "../../../shared/api/client";
+import { DataTable } from "../../../shared/ui/data-table/DataTable";
 import PageStateCard from "../../../shared/ui/error-card/PageStateCard";
 import { useCurrency } from "../../../shared/currency/CurrencyContext";
 import { CreatePortfolioModal } from "../../../features/portfolio/create/ui/CreatePortfolioModal";
+import {
+  formatPortfolioDate,
+  getPortfolioErrorMessage,
+  PortfolioHistoryPoint,
+} from "../model/portfolioFormat";
+import { usePortfolioBondColumns } from "../hooks/usePortfolioBondColumns";
+import { PortfolioGrid } from "./PortfolioGrid";
+import { DeletePortfolioModal } from "./DeletePortfolioModal";
 import styles from "./PortfoliosPage.module.css";
-
-interface PortfolioHistoryPoint {
-  id: number;
-  date: string;
-  totalValue: number;
-  yield: number;
-}
-
-const formatDate = (date: string): string => {
-  const parsedDate = new Date(date);
-  return Number.isNaN(parsedDate.getTime())
-    ? date
-    : parsedDate.toLocaleDateString("ru-RU", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      });
-};
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof ApiRequestError
-    ? error.serverMessage || error.message
-    : error instanceof Error
-      ? error.message
-      : "Не удалось загрузить данные";
-
-const TYPE_LABELS: Record<string, string> = {
-  lse: "Люблянская биржа",
-  wb: "Венская биржа",
-  sg: "Швейцарская биржа",
-  me: "Московская биржа",
-};
 
 const PortfoliosPage = () => {
   const { hasCompleteProfile, isAuthenticated, login } = useAuth();
@@ -82,11 +51,9 @@ const PortfoliosPage = () => {
     Record<number, { value: number; yield: number; count: number }>
   >({});
 
-  // Состояния для модалки создания
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
-  // Состояния для модалки удаления
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [portfolioToDelete, setPortfolioToDelete] = useState<number | null>(
     null,
@@ -117,7 +84,8 @@ const PortfoliosPage = () => {
     [rates, selectedCurrency],
   );
 
-  // ==================== ЗАГРУЗКА ПРЕВЬЮ ДЛЯ ВСЕХ КАРТОЧЕК ====================
+  const bondColumns = usePortfolioBondColumns(selectedCurrency, rates);
+
   useEffect(() => {
     if (portfolios.length === 0) return;
 
@@ -174,7 +142,6 @@ const PortfoliosPage = () => {
     };
   }, [portfolios]);
 
-  // ==================== ЗАГРУЗКА ДЕТАЛЕЙ ВЫБРАННОГО ПОРТФЕЛЯ ====================
   const loadPortfolioDetails = useCallback(async (portfolioId: number) => {
     const currentRequestId = ++requestIdRef.current;
 
@@ -206,7 +173,7 @@ const PortfoliosPage = () => {
         setHistory(historyPoints);
         setSelectedHistoryDate(historyPoints.at(-1)?.date ?? null);
       } else {
-        errors.push(`История: ${getErrorMessage(historyResult.reason)}`);
+        errors.push(`История: ${getPortfolioErrorMessage(historyResult.reason)}`);
       }
 
       if (bondsResult.status === "fulfilled") {
@@ -219,13 +186,13 @@ const PortfoliosPage = () => {
           }),
         );
       } else {
-        errors.push(`Состав: ${getErrorMessage(bondsResult.reason)}`);
+        errors.push(`Состав: ${getPortfolioErrorMessage(bondsResult.reason)}`);
       }
 
       if (errors.length > 0) setDetailsError(errors.join(" · "));
     } catch (requestError: unknown) {
       if (currentRequestId !== requestIdRef.current) return;
-      setDetailsError(getErrorMessage(requestError));
+      setDetailsError(getPortfolioErrorMessage(requestError));
     } finally {
       if (currentRequestId === requestIdRef.current) {
         setDetailsLoading(false);
@@ -250,10 +217,10 @@ const PortfoliosPage = () => {
     if (!selectedPortfolio) return;
     try {
       await loadPortfolioDetails(selectedPortfolio.id);
-    } catch (err: any) {
+    } catch (err: unknown) {
       showToast(
         "Ошибка",
-        err.message || "Не удалось загрузить детали портфеля",
+        getPortfolioErrorMessage(err),
         "danger",
       );
     }
@@ -263,20 +230,15 @@ const PortfoliosPage = () => {
     try {
       reload();
       showToast("Обновление", "Загрузка портфелей запущена…", "info");
-    } catch (err: any) {
-      showToast(
-        "Ошибка",
-        err.message || "Не удалось загрузить портфели",
-        "danger",
-      );
+    } catch (err: unknown) {
+      showToast("Ошибка", getPortfolioErrorMessage(err), "danger");
     }
   };
 
-  // Обработчик создания портфеля
   const handleCreatePortfolio = async (data: {
     name: string;
     description: string;
-    type: any;
+    type: PortfolioType;
   }) => {
     setIsCreating(true);
     try {
@@ -288,21 +250,16 @@ const PortfoliosPage = () => {
       showToast("Успех", "Портфель успешно создан", "success");
       setIsCreateModalOpen(false);
       reload();
-    } catch (err: any) {
-      showToast(
-        "Ошибка",
-        err.message || "Не удалось создать портфель",
-        "danger",
-      );
+    } catch (err: unknown) {
+      showToast("Ошибка", getPortfolioErrorMessage(err), "danger");
       throw err;
     } finally {
       setIsCreating(false);
     }
   };
 
-  // Обработчик удаления портфеля
   const openDeleteModal = (e: React.MouseEvent, portfolioId: number) => {
-    e.stopPropagation(); // Предотвращаем открытие деталей при клике на корзину
+    e.stopPropagation();
     setPortfolioToDelete(portfolioId);
     setIsDeleteModalOpen(true);
   };
@@ -316,18 +273,13 @@ const PortfoliosPage = () => {
       setIsDeleteModalOpen(false);
       setPortfolioToDelete(null);
 
-      // Если удалён текущий открытый портфель, закрываем его
       if (selectedPortfolioId === portfolioToDelete) {
         updateParams({ portfolioId: null });
       }
 
-      reload(); // Обновляем список
-    } catch (err: any) {
-      showToast(
-        "Ошибка",
-        err.message || "Не удалось удалить портфель",
-        "danger",
-      );
+      reload();
+    } catch (err: unknown) {
+      showToast("Ошибка", getPortfolioErrorMessage(err), "danger");
     } finally {
       setIsDeleting(false);
     }
@@ -347,47 +299,6 @@ const PortfoliosPage = () => {
       })),
     [history],
   );
-
-  const bondColumns: TableColumn<BondView>[] = [
-    { key: "name", title: "Облигация", render: (bond) => bond.name },
-    {
-      key: "isin",
-      title: "ISIN",
-      render: (bond) => (
-        <span className={styles.portfolioIsin}>{bond.isin}</span>
-      ),
-    },
-    {
-      key: "type",
-      title: "Тип",
-      render: (bond) => <StatusBadge variantType="type" value={bond.type} />,
-    },
-    {
-      key: "price",
-      title: "Цена",
-      render: (bond) => {
-        const fromRate = rates[bond.currency || "RUB"] || 1;
-        const toRate = rates[selectedCurrency] || 1;
-        const converted = (bond.price * fromRate) / toRate;
-        return `${formatBondNumber(converted)} ${selectedCurrency}`;
-      },
-    },
-    {
-      key: "yield",
-      title: "Доходность",
-      render: (bond) =>
-        bond.yield === null ? (
-          "—"
-        ) : (
-          <StatusBadge variantType="yield" value={bond.yield} />
-        ),
-    },
-    {
-      key: "updatedAt",
-      title: "Обновлено",
-      render: (bond) => formatDate(bond.updatedAt),
-    },
-  ];
 
   if (!isAuthenticated) {
     return (
@@ -455,77 +366,14 @@ const PortfoliosPage = () => {
           minHeight="40vh"
         />
       ) : (
-        <section className={styles.portfoliosSection}>
-          <div className={styles.portfolioGrid}>
-            {portfolios.map((portfolio) => {
-              const preview = portfoliosPreview[portfolio.id] || {
-                value: 0,
-                yield: 0,
-                count: 0,
-              };
-              const isSelected = selectedPortfolioId === portfolio.id;
-
-              return (
-                <article
-                  key={portfolio.id}
-                  className={`${styles.portfolioItem} ${
-                    isSelected ? styles.portfolioItemSelected : ""
-                  }`}
-                  onClick={() =>
-                    updateParams({ portfolioId: String(portfolio.id) })
-                  }
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      updateParams({ portfolioId: String(portfolio.id) });
-                    }
-                  }}
-                >
-                  <div className={styles.portfolioCardHeader}>
-                    <h3>{portfolio.name}</h3>
-                    <div className={styles.portfolioCardActions}>
-                      <span className={styles.portfolioType}>
-                        {portfolio.type
-                          ? TYPE_LABELS[portfolio.type] || portfolio.type
-                          : "Не указан"}
-                      </span>
-                      <button
-                        className={styles.deleteIconButton}
-                        onClick={(e) => openDeleteModal(e, portfolio.id)}
-                        title="Удалить портфель"
-                        aria-label="Удалить портфель"
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className={styles.portfolioCardStats}>
-                    <div>
-                      <span>Стоимость</span>
-                      <strong>{formatPrice(preview.value)}</strong>
-                    </div>
-                    <div>
-                      <span>Доходность</span>
-                      <div className={styles.portfolioYieldBadge}>
-                        <StatusBadge
-                          variantType="yield"
-                          value={preview.yield}
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <span>Облигаций</span>
-                      <strong>{preview.count}</strong>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+        <PortfolioGrid
+          portfolios={portfolios}
+          previews={portfoliosPreview}
+          selectedPortfolioId={selectedPortfolioId}
+          formatPrice={formatPrice}
+          onSelect={(id) => updateParams({ portfolioId: String(id) })}
+          onDeleteClick={openDeleteModal}
+        />
       )}
 
       {selectedPortfolio && (
@@ -594,7 +442,7 @@ const PortfoliosPage = () => {
                       <span>Дата значения</span>
                       <strong>
                         {selectedHistory
-                          ? formatDate(selectedHistory.date)
+                          ? formatPortfolioDate(selectedHistory.date)
                           : "—"}
                       </strong>
                     </div>
@@ -646,7 +494,7 @@ const PortfoliosPage = () => {
                           {
                             key: "date",
                             title: "Дата",
-                            render: (point) => formatDate(point.date),
+                            render: (point) => formatPortfolioDate(point.date),
                           },
                           {
                             key: "totalValue",
@@ -696,7 +544,6 @@ const PortfoliosPage = () => {
         </section>
       )}
 
-      {/* Модалка создания портфеля */}
       <CreatePortfolioModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
@@ -704,36 +551,12 @@ const PortfoliosPage = () => {
         existingNames={portfolios.map((p) => p.name)}
       />
 
-      {/* Модалка подтверждения удаления */}
-      <Modal
-        show={isDeleteModalOpen}
-        onHide={() => setIsDeleteModalOpen(false)}
-        centered
-        contentClassName={styles.deleteModalContent}
-      >
-        <Modal.Header closeButton closeVariant="white">
-          <Modal.Title>Удаление портфеля</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          Вы уверены, что хотите удалить портфель? Это действие нельзя отменить.
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="outline-secondary"
-            onClick={() => setIsDeleteModalOpen(false)}
-            disabled={isDeleting}
-          >
-            Отмена
-          </Button>
-          <Button
-            variant="danger"
-            onClick={handleDeletePortfolio}
-            disabled={isDeleting}
-          >
-            {isDeleting ? "Удаление..." : "Удалить"}
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <DeletePortfolioModal
+        isOpen={isDeleteModalOpen}
+        isDeleting={isDeleting}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDeletePortfolio}
+      />
     </div>
   );
 };

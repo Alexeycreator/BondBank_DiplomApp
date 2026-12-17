@@ -17,6 +17,13 @@
   max-height: calc(90vh - 130px); /* Вычитаем высоту заголовка и футера */
 }
 
+.floatingSectionLabel {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
 /* =========================================
    ПОЛЯ ВВОДА
    ========================================= */

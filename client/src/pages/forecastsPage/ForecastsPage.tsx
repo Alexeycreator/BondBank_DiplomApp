@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Modal, Toast, ToastContainer } from "react-bootstrap";
+import { Button, Modal } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import styles from "./ForecastsPage.module.css";
 import { ForecastCard } from "./ui/ForecastCard";
@@ -11,13 +11,8 @@ import PageStateCard from "../../shared/ui/error-card/PageStateCard";
 import { useToast } from "../../shared/notifications/ToastContext";
 import { useCurrency } from "../../shared/currency/CurrencyContext";
 import { useAuth } from "../../shared/auth/AuthContext";
-
-const AVAILABLE_TYPES = [
-  { value: "lse", label: "LSE (Любляна)" },
-  { value: "wb", label: "WB (Вена)" },
-  { value: "sg", label: "SG (Швейцария)" },
-  { value: "me", label: "ME (Москва)" },
-];
+import { AuthRequiredState } from "../../shared/ui/auth-required/AuthRequiredState";
+import { matchesExchangeAndIsin } from "../../shared/lib/filters/matchesExchangeAndIsin";
 
 const ForecastsPage = () => {
   const [searchType, setSearchType] = useState("");
@@ -27,10 +22,7 @@ const ForecastsPage = () => {
   );
 
   const { selectedCurrency, rates } = useCurrency();
-  const { isAuthenticated, login } = useAuth();
-
-  const [showSlowWarning, setShowSlowWarning] = useState(false);
-  const [showEmptyWarning, setShowEmptyWarning] = useState(false);
+  const { isAuthenticated } = useAuth();
 
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -50,29 +42,18 @@ const ForecastsPage = () => {
 
   const filteredForecasts = useMemo(
     () =>
-      forecasts.filter((forecast) => {
-        const matchesType =
-          searchType === "" ||
-          forecast.type.toLowerCase() === searchType.toLowerCase();
-        const matchesIsin =
-          searchIsin === "" ||
-          forecast.isin.toLowerCase().includes(searchIsin.toLowerCase());
-        return matchesType && matchesIsin;
-      }),
+      forecasts.filter((forecast) =>
+        matchesExchangeAndIsin(forecast, searchType, searchIsin),
+      ),
     [forecasts, searchType, searchIsin],
   );
 
   if (!isAuthenticated) {
     return (
-      <div className={styles.forecastsPage}>
-        <PageStateCard
-          icon="🔒"
-          title="Требуется авторизация"
-          message="Войдите, чтобы просматривать прогнозы."
-          retryLabel="Войти / Зарегистрироваться"
-          onRetry={login}
-        />
-      </div>
+      <AuthRequiredState
+        className={styles.forecastsPage}
+        message="Войдите, чтобы просматривать прогнозы."
+      />
     );
   }
 
@@ -92,43 +73,6 @@ const ForecastsPage = () => {
 
   return (
     <div className={styles.forecastsPage}>
-      <ToastContainer
-        position="top-end"
-        className="p-3"
-        style={{ position: "fixed", zIndex: 9999 }}
-      >
-        <Toast
-          show={showSlowWarning}
-          onClose={() => setShowSlowWarning(false)}
-          bg="warning"
-          delay={15000}
-          autohide
-        >
-          <Toast.Header>
-            <strong className="me-auto">
-              ⏳ Загрузка занимает много времени
-            </strong>
-          </Toast.Header>
-          <Toast.Body className="text-dark">
-            Данных слишком много. Загрузка может занять больше минуты.
-          </Toast.Body>
-        </Toast>
-        <Toast
-          show={showEmptyWarning}
-          onClose={() => setShowEmptyWarning(false)}
-          bg="primary"
-          delay={15000}
-          autohide
-        >
-          <Toast.Header>
-            <strong className="me-auto">📭 Прогнозов нет</strong>
-          </Toast.Header>
-          <Toast.Body className="text-white">
-            Прогнозы не найдены. Обратитесь в поддержку.
-          </Toast.Body>
-        </Toast>
-      </ToastContainer>
-
       <div className={styles.pageHeader}>
         <div>
           <h1 className={styles.pageTitle}>📊 Прогнозы</h1>
@@ -149,7 +93,6 @@ const ForecastsPage = () => {
           setSearchType("");
           setSearchIsin("");
         }}
-        availableTypes={AVAILABLE_TYPES}
       />
 
       <Modal

@@ -78,11 +78,13 @@ const MainContentSections = ({
         </p>
         <div className={styles.stepsGrid}>
           {GETTING_STARTED_STEPS.map((item) => (
-            <div key={item.step} className={styles.stepCard}>
-              <div className={styles.stepNumber}>{item.step}</div>
-              <h3 className={styles.stepTitle}>{item.title}</h3>
+            <article key={item.step} className={styles.stepCard}>
+              <div className={styles.stepCardHead}>
+                <span className={styles.stepNumber}>{item.step}</span>
+                <h3 className={styles.stepTitle}>{item.title}</h3>
+              </div>
               <p className={styles.stepDesc}>{item.description}</p>
-            </div>
+            </article>
           ))}
         </div>
       </section>
@@ -101,7 +103,7 @@ const MainContentSections = ({
         <div className={styles.prosConsGrid}>
           <div className={styles.prosCard}>
             <h3 className={`${styles.listTitle} ${styles.listTitlePros}`}>
-              <span style={{ fontSize: "28px" }}>✅</span> Преимущества
+              <span aria-hidden>✅</span> Преимущества
             </h3>
             <ul className={styles.list}>
               {HOME_ADVANTAGES.map((item) => (
@@ -113,7 +115,7 @@ const MainContentSections = ({
           </div>
           <div className={styles.consCard}>
             <h3 className={`${styles.listTitle} ${styles.listTitleCons}`}>
-              <span style={{ fontSize: "28px" }}>⚠️</span> Ограничения
+              <span aria-hidden>⚠️</span> Ограничения
             </h3>
             <ul className={styles.list}>
               {HOME_LIMITATIONS.map((item) => (

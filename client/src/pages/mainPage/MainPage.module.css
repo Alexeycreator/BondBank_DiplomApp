@@ -1,75 +1,90 @@
 /* ==================== ОСНОВНОЙ КОНТЕЙНЕР ==================== */
 .mainPage {
-  padding: 12px 0 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 0 0 24px;
   max-width: 1320px;
   margin: 0 auto;
 }
 
+/* Общий стиль внутренних карточек (без вложенных «коробок») */
+.tileCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
 /* ==================== КАРУСЕЛЬ ==================== */
 .carouselSection {
-  margin-bottom: 48px;
-  border-radius: 22px;
+  margin: 0;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: var(--shadow-raised);
   border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .carouselSlide {
-  min-height: 420px;
+  min-height: 320px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  text-align: center;
+  text-align: left;
   padding: 20px;
 }
 
 .slide1Bg {
   background:
-    radial-gradient(ellipse at 82% 18%, rgba(85, 197, 213, 0.2), transparent 34%),
-    linear-gradient(135deg, #0e1b2b 0%, #172b3b 100%);
+    radial-gradient(
+      ellipse at 90% 0%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 45%
+    ),
+    var(--surface);
+  text-align: center;
+  align-items: center;
 }
-.slide2Bg {
-  background: linear-gradient(135deg, #101c2c 0%, #142737 100%);
-  padding: 40px;
-}
+
+.slide2Bg,
 .slide3Bg {
-  background: linear-gradient(135deg, #101c2c 0%, #1b2d3e 100%);
-  padding: 40px;
+  background: var(--surface);
+  padding: 16px;
 }
 
 .slideTitle {
-  max-width: 850px;
-  font-size: clamp(36px, 5vw, 58px);
-  color: #8ce2e7;
-  margin-bottom: 16px;
-  font-weight: 750;
-  letter-spacing: -0.045em;
-  line-height: 1.08;
+  max-width: 720px;
+  font-size: clamp(18px, 3vw, 22px);
+  color: var(--text-primary);
+  margin-bottom: 10px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .slideSubtitle {
-  font-size: 20px;
-  color: #b7c5d2;
-  max-width: 800px;
-  line-height: 1.6;
+  font-size: 14px;
+  color: var(--text-muted);
+  max-width: 640px;
+  line-height: 1.45;
 }
 
-/* Макеты внутри карусели */
 .mockupWindow {
-  background: rgba(17, 28, 46, 0.94);
-  border-radius: 12px;
-  padding: 24px;
+  composes: tileCard;
   width: 100%;
   max-width: 900px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-  border: 1px solid rgba(166, 190, 208, 0.2);
+  margin: 0 auto;
+  padding: 14px 16px;
   text-align: left;
+  box-shadow: none;
 }
 
 .mockupHeader {
-  font-size: 20px;
-  margin-bottom: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--text-primary);
 }
 
 .mockupGrid {
@@ -79,10 +94,10 @@
 }
 
 .mockupCard {
-  background: #0f172a;
-  padding: 16px;
-  border-radius: 8px;
-  border: 1px solid #334155;
+  background: var(--surface-raised);
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
 }
 
 .barChart {
@@ -95,211 +110,257 @@
 
 .bar {
   flex: 1;
-  background: #2ecc71;
+  background: var(--accent-secondary);
   border-radius: 2px;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .pieChart {
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: conic-gradient(#4fc3f7 0% 40%, #2ecc71 40% 70%, #8b5cf6 70% 100%);
-  box-shadow: 0 0 15px rgba(79, 195, 247, 0.3);
+  background: conic-gradient(
+    var(--accent) 0% 40%,
+    var(--accent-secondary) 40% 70%,
+    color-mix(in srgb, var(--accent-strong) 80%, var(--accent)) 70% 100%
+  );
+}
+
+.showcaseMiniTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.showcaseMiniTable th,
+.showcaseMiniTable td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.showcaseMiniTable th {
+  color: var(--text-muted);
+  font-weight: 600;
+  background: var(--surface-raised);
+}
+
+.mockupMuted {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.mockupMetric {
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 /* ==================== СТАТИСТИКА ==================== */
-.statsSection {
-  margin-bottom: 40px;
+.statsSection,
+.infoSection,
+.prosConsSection,
+.startSection {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
 }
 
-.sectionTitle {
-  font-size: 28px;
-  margin-bottom: 24px;
-  color: #ffffff;
-  text-align: center;
+.sectionTitle,
+.startTitle {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: var(--text-primary);
 }
 
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  max-width: 900px;
-  margin: 0 auto;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
 }
 
 .statCardNew {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 28px;
-  text-align: center;
-  box-shadow: var(--shadow-card);
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  composes: tileCard;
+  text-align: left;
+  transition: border-color 0.15s ease;
 }
 
 .statCardNew:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow: var(--shadow-raised);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
 
 .statIcon {
-  font-size: 40px;
-  margin-bottom: 10px;
+  font-size: 22px;
+  margin-bottom: 8px;
+  line-height: 1;
 }
 
 .statLabelNew {
-  color: #a0aabf;
+  color: var(--text-muted);
   font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .statValueNew {
-  color: var(--accent);
-  font-size: 36px;
-  font-weight: 750;
+  color: var(--text-primary);
+  font-size: 22px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-/* ==================== С ЧЕГО НАЧАТЬ ==================== */
-.startSection {
-  margin-bottom: 40px;
-  background: rgba(30, 41, 59, 0.5);
-  border-radius: 16px;
-  padding: 40px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.startTitle {
-  text-align: center;
-  margin-bottom: 10px;
-  color: #ffffff;
-  font-size: 32px;
-  font-weight: bold;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-}
-
 .startSubtitle {
-  text-align: center;
-  color: #cbd5e1;
-  margin-bottom: 40px;
-  font-size: 16px;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .stepsGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
 }
 
 .stepCard {
-  flex: 1 1 200px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 24px;
-  position: relative;
-  transition: transform 180ms ease, border-color 180ms ease;
+  composes: tileCard;
+  transition: border-color 0.15s ease;
 }
 
 .stepCard:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+.stepCardHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
 .stepNumber {
-  position: absolute;
-  top: -15px;
-  left: 20px;
-  background: linear-gradient(135deg, #4fc3f7, #0ea5e9);
-  color: #0f172a;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 16px;
-  box-shadow: 0 4px 10px rgba(79, 195, 247, 0.4);
+  font-weight: 700;
+  font-size: 13px;
 }
 
 .stepTitle {
-  color: #e2e8f0;
-  margin-top: 10px;
-  margin-bottom: 12px;
-  font-size: 18px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
 }
 
 .stepDesc {
-  color: #94a3b8;
+  margin: 0;
   font-size: 14px;
-  line-height: 1.6;
-}
-
-/* ==================== ВОЗМОЖНОСТИ ==================== */
-.infoSection {
-  margin-bottom: 40px;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 .infoGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
 }
 
-/* ==================== ПЛЮСЫ И МИНУСЫ ==================== */
-.prosConsSection {
-  margin-bottom: 20px;
+.featureCard {
+  composes: tileCard;
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+
+.featureCard:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+.featureIcon {
+  font-size: 24px;
+  margin-bottom: 8px;
+  line-height: 1;
+}
+
+.featureTitle {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.featureDesc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 .prosConsGrid {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.prosCard,
+.consCard {
+  composes: tileCard;
 }
 
 .prosCard {
-  flex: 1 1 400px;
-  background: rgba(46, 204, 113, 0.05);
-  border: 1px solid rgba(46, 204, 113, 0.2);
-  border-radius: 16px;
-  padding: 30px;
+  border-left: 3px solid var(--accent-secondary);
 }
 
 .consCard {
-  flex: 1 1 400px;
-  background: rgba(231, 76, 60, 0.05);
-  border: 1px solid rgba(231, 76, 60, 0.2);
-  border-radius: 16px;
-  padding: 30px;
+  border-left: 3px solid var(--accent-strong);
 }
 
 .listTitle {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 22px;
-  margin-bottom: 20px;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--text-primary);
 }
 
-.listTitlePros {
-  color: #2ecc71;
-}
+.listTitlePros,
 .listTitleCons {
-  color: #e74c3c;
+  color: var(--text-primary);
 }
 
 .list {
-  color: #e2e8f0;
-  line-height: 1.8;
-  padding-left: 20px;
-  font-size: 15px;
+  margin: 0;
+  color: var(--text-primary);
+  line-height: 1.45;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.list li {
+  margin-bottom: 6px;
+}
+
+.list li:last-child {
+  margin-bottom: 0;
+}
+
+.list b {
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 /* ==================== АДАПТИВНОСТЬ ==================== */
@@ -330,11 +391,8 @@
   .mockupWindow {
     padding: 15px;
   }
-  .startSection {
-    padding: 20px;
-  }
   .startTitle {
-    font-size: 26px;
+    font-size: 16px;
   }
   .statsGrid,
   .infoGrid {

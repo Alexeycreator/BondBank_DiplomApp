@@ -1,17 +1,19 @@
 .paginationContainer {
+  composes: surfacePanel from "../../styles/uiPrimitives.module.css";
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 0;
+  gap: 12px 16px;
+  padding: 14px 16px;
   width: 100%;
+  border-radius: 10px;
 }
 
 .paginationSection {
   display: flex;
   align-items: center;
-  gap: 12px; /* Чуть больше отступ для инпутов */
+  gap: 10px;
 }
 
 .paginationCenter {
@@ -21,63 +23,37 @@
 }
 
 .label {
-  font-size: 0.875rem;
-  color: #a0aabf; /* Светло-серый цвет */
+  font-size: 12px;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
-/* ✅ Стилизация селекта (количество строк) */
-.darkSelect {
-  background-color: #1a1a2e !important;
-  color: #ffffff !important;
-  border: 1px solid #2d3b5e !important;
-  width: auto;
-  min-width: 80px;
-}
-
-.darkSelect:focus {
-  border-color: #4fc3f7 !important;
-  box-shadow: 0 0 0 0.2rem rgba(79, 195, 247, 0.25) !important;
-}
-
-/* ✅ Стилизация инпута (переход на страницу) */
-.darkInput {
-  background-color: #1a1a2e !important;
-  color: #ffffff !important;
-  border: 1px solid #2d3b5e !important;
-}
-
-.darkInput:focus {
-  border-color: #4fc3f7 !important;
-  box-shadow: 0 0 0 0.2rem rgba(79, 195, 247, 0.25) !important;
-  background-color: #1a1a2e !important;
-}
-
-.darkInput::placeholder {
-  color: #6c757d !important;
-}
-
-/* ✅ Стилизация кнопки "ОК" */
-.darkButton {
-  border-color: #2d3b5e !important;
-  color: #ffffff !important;
-}
-
-.darkButton:hover {
-  background-color: #2d3b5e !important;
-  border-color: #4fc3f7 !important;
+.pageSizeTrigger {
+  min-width: 72px;
 }
 
 .jumpInputGroup {
-  width: 140px;
+  width: 130px;
 }
 
-/* Адаптивность */
+.jumpInput {
+  composes: control from "../../styles/uiPrimitives.module.css";
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+.jumpButton {
+  composes: buttonGhost from "../../styles/uiPrimitives.module.css";
+  color: var(--text-primary);
+  min-height: 32px;
+  padding: 0 12px;
+}
+
 @media (max-width: 768px) {
   .paginationContainer {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
   }
 
   .paginationCenter {
@@ -86,10 +62,5 @@
 
   .paginationSection {
     justify-content: space-between;
-  }
-
-  .jumpInputGroup {
-    width: 100%;
-    max-width: 150px;
   }
 }

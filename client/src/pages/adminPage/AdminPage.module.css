@@ -10,9 +10,15 @@
 }
 
 .pageDescription {
-  font-size: 16px;
-  color: #a0aabf;
+  font-size: 14px;
+  color: var(--text-muted);
   margin-bottom: 24px;
+}
+
+.searchFloating {
+  flex: 1;
+  min-width: 240px;
+  margin-bottom: 0 !important;
 }
 
 /* ==================== ТАБЫ ==================== */

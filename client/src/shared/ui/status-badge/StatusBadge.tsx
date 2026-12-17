@@ -23,10 +23,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     display: "inline-block",
     padding: "4px 10px",
     borderRadius: "6px",
-    fontSize: "12px",
-    fontWeight: 700, // Сделали жирнее для читаемости
-    textTransform: "uppercase",
-    letterSpacing: "0.5px",
+    fontSize: "13px",
+    fontWeight: 600,
+    letterSpacing: "normal",
     whiteSpace: "nowrap",
   };
 

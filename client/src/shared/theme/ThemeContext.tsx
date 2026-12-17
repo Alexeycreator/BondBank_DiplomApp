@@ -6,8 +6,10 @@ import {
   useMemo,
   useState,
 } from "react";
+import { applyTheme } from "./applyTheme";
+import type { Theme } from "./types";
 
-export type Theme = "dark" | "light";
+export type { Theme } from "./types";
 
 interface ThemeContextValue {
   theme: Theme;
@@ -25,8 +27,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setTheme] = useState<Theme>(getSavedTheme);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
+    applyTheme(theme);
     window.localStorage.setItem("bondbank-theme", theme);
   }, [theme]);
 

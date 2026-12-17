@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useSlowLoadWarning } from "../../../shared/hooks/useSlowLoadWarning";
 import { ApiRequestError } from "../../../shared/api/client";
 import { useToast } from "../../../shared/notifications/ToastContext";
 import { getBondsInfo } from "../../../entities/bond/api/bondsApi";
@@ -13,7 +14,8 @@ export const useBondsData = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showSlowWarning, setShowSlowWarning] = useState(false);
   const [showEmptyWarning, setShowEmptyWarning] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { start: startSlowWarning, clear: clearSlowWarning } =
+    useSlowLoadWarning();
 
   const fetchBondsInfo = async (isRetry = false) => {
     try {
@@ -40,7 +42,7 @@ export const useBondsData = () => {
 
       setShowEmptyWarning(false);
       setShowSlowWarning(false);
-      timerRef.current = setTimeout(() => setShowSlowWarning(true), 5000);
+      startSlowWarning(() => setShowSlowWarning(true));
 
       const data = await getBondsInfo();
       setBondsInfo(data);
@@ -56,15 +58,13 @@ export const useBondsData = () => {
       if (isRetry) showToast("Ошибка", errorMessage, "danger");
     } finally {
       if (!isRetry) setLoading(false);
-      if (timerRef.current) clearTimeout(timerRef.current);
+      clearSlowWarning();
     }
   };
 
   useEffect(() => {
     void fetchBondsInfo();
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
+    return () => clearSlowWarning();
   }, []);
 
   const refreshAfterImport = async () => {

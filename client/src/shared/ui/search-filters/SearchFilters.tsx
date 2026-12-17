@@ -1,37 +1,58 @@
 import React, { useEffect, useState, useRef } from "react";
-import { OverlayTrigger, Tooltip, Form, Alert } from "react-bootstrap";
+import {
+  bondExchangeFilterOptions,
+  ExchangeFilterOption,
+} from "../../../entities/bond/model/exchange-filter-options";
+import {
+  FilterListPanel,
+  FilterPopover,
+  FilterRadioPanel,
+  FiltersCard,
+  FilterToolbar,
+} from "../filter-popover";
+import popoverStyles from "../filter-popover/FilterPopover.module.css";
+import { FloatingField } from "../floating-field";
 import styles from "./SearchFilters.module.css";
+
+const ISIN_DEBOUNCE_MS = 450;
 
 interface SearchFiltersProps {
   searchType: string;
   searchIsin: string;
   onSearch: (type: string, isin: string) => void;
   onReset: () => void;
-  availableTypes?: { value: string; label: string }[];
+  availableTypes?: ExchangeFilterOption[];
   serverError?: string | null;
+  sortValue?: string;
+  sortOptions?: { value: string; label: string }[];
+  onSortChange?: (value: string) => void;
 }
-
-const DEFAULT_TYPES = [
-  { value: "lse", label: "LSE (Любляна)" },
-  { value: "wb", label: "WB (Вена)" },
-  { value: "sg", label: "SG (Швейцария)" },
-  { value: "me", label: "ME (Москва)" },
-];
 
 export const SearchFilters: React.FC<SearchFiltersProps> = ({
   searchType: initialType,
   searchIsin: initialIsin,
   onSearch,
   onReset,
-  availableTypes = DEFAULT_TYPES,
+  availableTypes,
   serverError,
+  sortValue = "",
+  sortOptions,
+  onSortChange,
 }) => {
+  const exchangeOptions = availableTypes ?? bondExchangeFilterOptions();
   const [type, setType] = useState(initialType);
   const [isin, setIsin] = useState(initialIsin);
   const [isShaking, setIsShaking] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Эффект "дергания" при ошибке
+  useEffect(() => {
+    setType(initialType);
+  }, [initialType]);
+
+  useEffect(() => {
+    setIsin(initialIsin);
+  }, [initialIsin]);
+
   useEffect(() => {
     if (serverError) {
       setIsShaking(true);
@@ -40,15 +61,13 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     }
   }, [serverError]);
 
-  // ✅ Debounce (3 секунды) ТОЛЬКО для ввода ISIN
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
 
-    // Запускаем таймер только если isin изменился
     if (isin !== initialIsin) {
       timerRef.current = setTimeout(() => {
         onSearch(type, isin);
-      }, 3000);
+      }, ISIN_DEBOUNCE_MS);
     }
 
     return () => {
@@ -56,15 +75,12 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     };
   }, [isin, initialIsin, type, onSearch]);
 
-  // ✅ Обработчик выбора типа (сразу отправляем запрос)
-  const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newType = e.target.value;
+  const handleTypeSelect = (newType: string) => {
     setType(newType);
-    if (timerRef.current) clearTimeout(timerRef.current); // Отменяем таймер ISIN, если он был
+    if (timerRef.current) clearTimeout(timerRef.current);
     onSearch(newType, isin);
   };
 
-  // ✅ Обработчик нажатия Enter в поле ISIN
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -72,64 +88,76 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({
     }
   };
 
+  const typeLabel =
+    exchangeOptions.find((t) => t.value === type)?.label ?? "Все биржи";
+
+  const sortLabel =
+    sortOptions?.find((o) => o.value === sortValue)?.label ?? "Сортировать";
+
+  const listItems = [{ value: "", label: "Все биржи" }, ...exchangeOptions];
+
   return (
-    <section className={styles.searchSectionWrapper}>
-      <section className={styles.searchSection}>
-        <div
-          className={`${styles.searchField} ${isShaking ? styles.shake : ""}`}
+    <FiltersCard>
+      <FilterToolbar>
+        <FilterPopover
+          label="Биржа"
+          summary={type ? typeLabel : "Биржа: все"}
+          summaryMuted={!type}
         >
-          <Form.Select
+          <FilterListPanel
+            items={listItems}
             value={type}
-            onChange={handleTypeChange} // ✅ Используем новый обработчик
-            className={`${styles.searchSelect} ${serverError ? styles.inputError : ""}`}
+            onSelect={handleTypeSelect}
+          />
+        </FilterPopover>
+
+        {sortOptions && onSortChange && (
+          <FilterPopover
+            label="Сортировать"
+            summary={sortValue ? sortLabel : "Сортировать"}
+            summaryMuted={!sortValue}
+            alignEnd
           >
-            <option value="">Все биржи (Тип)</option>
-            {availableTypes.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </Form.Select>
-        </div>
+            <FilterRadioPanel
+              name="bondbank-sort"
+              value={sortValue}
+              options={sortOptions}
+              onChange={onSortChange}
+            />
+          </FilterPopover>
+        )}
 
         <div
-          className={`${styles.searchField} ${isShaking ? styles.shake : ""}`}
+          className={`${styles.isinField} ${isShaking ? popoverStyles.shake : ""}`}
         >
-          <Form.Control
-            type="text"
+          <FloatingField
+            id="bond-search-isin"
+            className={styles.isinFloating}
+            label="Поиск по ISIN"
+            type="search"
             value={isin}
             onChange={(e) => setIsin(e.target.value)}
-            placeholder="Введите ISIN..."
-            className={`${styles.searchInput} ${serverError ? styles.inputError : ""}`}
             onKeyDown={handleKeyDown}
+            error={serverError ?? undefined}
+            autoComplete="off"
           />
         </div>
 
-        <OverlayTrigger
-          placement="top"
-          delay={{ show: 1500, hide: 0 }}
-          overlay={<Tooltip id="reset-tooltip">Сбросить фильтры</Tooltip>}
+        <button
+          type="button"
+          className={popoverStyles.resetButton}
+          onClick={() => {
+            setType("");
+            setIsin("");
+            if (timerRef.current) clearTimeout(timerRef.current);
+            onSortChange?.("");
+            onReset();
+          }}
         >
-          <button
-            type="button"
-            className={styles.resetButton}
-            onClick={() => {
-              setType("");
-              setIsin("");
-              if (timerRef.current) clearTimeout(timerRef.current);
-              onReset();
-            }}
-          >
-            Сбросить
-          </button>
-        </OverlayTrigger>
-      </section>
+          Сбросить
+        </button>
+      </FilterToolbar>
 
-      {serverError && (
-        <Alert variant="danger" className="mt-2 mb-0 py-2">
-          {serverError}
-        </Alert>
-      )}
-    </section>
+    </FiltersCard>
   );
 };

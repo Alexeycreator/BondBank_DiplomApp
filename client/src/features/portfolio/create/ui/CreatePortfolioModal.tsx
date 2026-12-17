@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Modal, Button, Form, Alert } from "react-bootstrap";
+import { FloatingField } from "../../../../shared/ui/floating-field";
 import styles from "./CreatePortfolioModal.module.css";
 import { PortfolioType } from "../../../../entities/portfolio/model/types";
 import {
@@ -144,13 +145,11 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
         {error && !serverError && <Alert variant="danger">{error}</Alert>}
 
         <Form>
-          <Form.Group
-            className={`mb-3 ${shakeFields.name ? styles.shake : ""}`}
-          >
-            <Form.Label>
-              Название портфеля <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
+          <div className={shakeFields.name ? styles.shake : ""}>
+            <FloatingField
+              id="portfolio-create-name"
+              label="Название портфеля"
+              requiredMark
               ref={nameInputRef}
               type="text"
               value={name}
@@ -158,38 +157,28 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
                 setName(e.target.value);
                 if (nameError) setNameError(null);
               }}
-              placeholder="Например: Мой инвестиционный портфель"
               autoFocus
-              // Добавляем класс ошибки, если она есть
-              className={`${styles.inputField} ${nameError ? styles.inputError : ""}`}
+              error={nameError ?? undefined}
             />
-            {nameError && <div className={styles.fieldError}>{nameError}</div>}
-          </Form.Group>
+          </div>
 
-          <Form.Group
-            className={`mb-3 ${shakeFields.description ? styles.shake : ""}`}
-          >
-            <Form.Label>
-              Описание{" "}
-              <span className="text-muted fw-normal">(необязательно)</span>
-            </Form.Label>
-            <Form.Control
+          <div className={shakeFields.description ? styles.shake : ""}>
+            <FloatingField
+              id="portfolio-create-description"
               as="textarea"
+              label="Описание (необязательно)"
               rows={3}
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
                 if (descError) setDescError(null);
               }}
-              placeholder="Например: Долгосрочные вложения в облигации крупных компаний"
-              // Добавляем класс ошибки, если она есть
-              className={`${styles.inputField} ${descError ? styles.inputError : ""}`}
+              error={descError ?? undefined}
             />
-            {descError && <div className={styles.fieldError}>{descError}</div>}
-          </Form.Group>
+          </div>
 
           <Form.Group className="mb-3">
-            <Form.Label>Тип портфеля</Form.Label>
+            <div className={styles.floatingSectionLabel}>Тип портфеля</div>
             <div className="d-flex flex-column gap-2">
               {PORTFOLIO_TYPES.map((t) => {
                 const info = PORTFOLIO_OPTIONS[t];

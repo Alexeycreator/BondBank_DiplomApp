@@ -1,312 +1,378 @@
-/* ==================== ОСНОВНОЙ КОНТЕЙНЕР ХЕДЕРА ==================== */
 .header {
-    background-color: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(18px);
-    padding: 12px clamp(16px, 3vw, 32px);
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.12);
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  padding: 10px clamp(16px, 3vw, 32px);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 80%, transparent),
+    0 12px 32px color-mix(in srgb, var(--background) 55%, transparent);
 }
 
-/* ==================== КОНТЕЙНЕР ==================== */
 .container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    max-width: 1440px;
-    margin: 0 auto;
-    flex-wrap: wrap;
-    gap: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1440px;
+  margin: 0 auto;
+  flex-wrap: wrap;
 }
 
-/* ==================== ЛОГОТИП ==================== */
-.logo {
-    display: flex;
-    align-items: center;
+.brand {
+  flex-shrink: 0;
 }
 
 .logoLink {
-    display: flex;
-    align-items: center;
-    text-decoration: none;
-    color: var(--text-primary);
-    gap: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-primary);
 }
 
 .logoIcon {
-    font-size: 28px;
-    display: grid;
-    width: 40px;
-    height: 40px;
-    place-items: center;
-    margin: 0;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-    font-size: 21px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  font-size: 20px;
 }
 
 .logoText {
-    font-size: 21px;
-    font-weight: 750;
-    letter-spacing: -0.035em;
-    color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
 }
 
-/* ==================== НАВИГАЦИЯ ==================== */
+.logoAccent {
+  color: var(--accent);
+}
+
 .nav {
-    display: flex;
-    align-items: center;
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
 }
 
 .navList {
-    display: flex;
-    list-style: none;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-}
-
-.navItem {
-    /* Элемент списка */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 55%, var(--surface));
 }
 
 .navLink {
-    color: var(--text-muted);
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 600;
-    transition: color 0.2s ease, background-color 0.2s ease;
-    padding: 9px 12px;
-    position: relative;
-    border-radius: 9px;
-}
-
-.navLink::after {
-    content: "";
-    position: absolute;
-    display: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .navLink:hover {
-    color: var(--text-primary);
-    background: var(--surface-raised);
+  color: var(--text-primary);
+  background: var(--surface-raised);
 }
 
-.activeNavLink {
-    color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+.navLinkActive {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
 }
 
-/* ==================== ПРАВАЯ ЧАСТЬ ==================== */
 .actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.themeToggle {
-    display: inline-flex;
-    align-items: center;
+.toolbarBtn {
+  composes: buttonGhost from "../../../shared/styles/uiPrimitives.module.css";
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.toolbarBtn:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised));
+}
+
+.toolbarIcon {
+  display: inline-flex;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.toolbarLabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.authCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loginGhost {
+  composes: buttonGhost from "../../../shared/styles/uiPrimitives.module.css";
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.loginPrimary {
+  min-height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 70%, #1a5c66)
+  );
+  color: var(--background);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.loginPrimary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.userMenu :global(.dropdown-toggle)::after {
+  display: none !important;
+}
+
+.userMenuToggle {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 10px 4px 4px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 999px !important;
+  background: var(--surface-raised) !important;
+  color: var(--text-primary) !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.userMenuToggle:hover,
+.userMenuToggle:focus,
+.userMenuToggle:active,
+.userMenuToggle.show {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border)) !important;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised)) !important;
+  color: var(--text-primary) !important;
+  box-shadow: none !important;
+}
+
+.avatar,
+.avatarLarge {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--background);
+  background: linear-gradient(
+    145deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent-strong) 65%, var(--accent))
+  );
+  user-select: none;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.avatarLarge {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.userMenuText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 150px;
+  text-align: left;
+}
+
+.userMenuName {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.userMenuEmail {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.userMenuChevron {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.userDropdownMenu {
+  min-width: 260px;
+  margin-top: 8px !important;
+  padding: 8px;
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  box-shadow: var(--shadow-raised) !important;
+}
+
+.userDropdownHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px !important;
+  white-space: normal;
+}
+
+.userDropdownName {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.userDropdownEmail {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.userDropdownItem {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 10px 12px !important;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary) !important;
+}
+
+.userDropdownItem i {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.userDropdownItem:hover,
+.userDropdownItem:focus {
+  background: var(--surface-raised) !important;
+  color: var(--text-primary) !important;
+}
+
+.userDropdownLogout {
+  color: #f07178 !important;
+}
+
+.userDropdownLogout i {
+  color: #f07178;
+}
+
+@media (max-width: 1100px) {
+  .toolbarLabel,
+  .userMenuText {
+    display: none;
+  }
+
+  .userMenuToggle {
+    padding: 4px !important;
+    border-radius: 12px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+  }
+
+  .actions {
+    order: 2;
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  .brand {
+    width: 100%;
+    display: flex;
     justify-content: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 8px 12px;
-    color: var(--text-primary);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background-color 160ms ease, border-color 160ms ease;
+  }
 }
 
-.themeToggle:hover {
-    background: var(--surface-raised);
-    border-color: var(--accent);
-}
+@media (max-width: 520px) {
+  .loginGhost {
+    display: none;
+  }
 
-.themeToggle:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-}
+  .navList {
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+  }
 
-/* ==================== ВЫБОР ВАЛЮТЫ ==================== */
-.currencySelector {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.currencyLabel {
-    font-size: 20px;
-    color: var(--text-primary);
-}
-
-.currencySelect {
-    background-color: var(--surface-raised);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 6px 12px;
-    font-size: 14px;
-    cursor: pointer;
-    outline: none;
-    transition: border-color 0.3s ease;
-}
-
-.currencySelect:hover {
-    border-color: #4fc3f7;
-}
-
-.currencySelect:focus {
-    border-color: #4fc3f7;
-}
-
-/* ==================== КНОПКИ АВТОРИЗАЦИИ ==================== */
-.authButtons {
-    display: flex;
-    gap: 10px;
-}
-
-/* Кнопка входа (если вдруг понадобится) */
-.loginButton {
-    background-color: var(--accent);
-    color: var(--background);
-    border: none;
-    border-radius: 6px;
-    padding: 10px 24px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    text-decoration: none;
-    display: inline-block;
-}
-
-.loginButton:hover {
-    background-color: #38b0e8;
-    transform: translateY(-1px);
-}
-
-/* ==================== ИКОНКА ПОЛЬЗОВАТЕЛЯ (НОВАЯ) ==================== */
-.userIconToggle {
-    background: transparent !important;
-    border: none !important;
-    padding: 8px !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-primary) !important;
-    text-decoration: none !important;
-    transition: transform 0.2s ease, color 0.2s ease;
-    outline: none !important;
-    box-shadow: none !important;
-    cursor: pointer;
-}
-
-.userIconToggle:focus-visible,
-.navLink:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
-    outline-offset: 2px;
-}
-
-/* Увеличиваем размер иконки и меняем цвет при наведении */
-.userIconToggle i {
-    font-size: 28px;
-    color: var(--text-muted);
-    transition: color 0.2s;
-}
-
-.userIconToggle:hover i {
-    color: #4fc3f7; /* Голубой при наведении */
-}
-
-/* ✅ Убираем стандартную стрелку (треугольник) у Dropdown.Toggle */
-.userIconToggle::after {
-    display: none !important;
-}
-
-/* Убираем синюю рамку фокуса при клике */
-.userIconToggle:focus,
-.userIconToggle:active {
-    outline: none !important;
-    box-shadow: none !important;
-    border: none !important;
-}
-
-/* ==================== АДАПТИВНОСТЬ ==================== */
-@media (max-width: 992px) {
-    .navList {
-        gap: 15px;
-    }
-
-    .navLink {
-        font-size: 14px;
-    }
-}
-
-@media (max-width: 768px) {
-    .container {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
-    }
-
-    .logo {
-        justify-content: center;
-    }
-
-    .nav {
-        justify-content: center;
-    }
-
-    .navList {
-        gap: 12px;
-        flex-wrap: wrap;
-        justify-content: center;
-    }
-
-    .navLink {
-        padding: 8px 10px;
-    }
-
-    .navLink {
-        font-size: 13px;
-    }
-
-    .actions {
-        justify-content: center;
-        flex-wrap: wrap;
-    }
-}
-
-@media (max-width: 480px) {
-    .header {
-        padding: 10px 12px;
-    }
-
-    .logoText {
-        font-size: 18px;
-    }
-
-    .logoIcon {
-        font-size: 22px;
-    }
-
-    .navList {
-        gap: 8px;
-    }
-
-    .navLink {
-        font-size: 12px;
-    }
-
-    .currencySelect {
-        font-size: 12px;
-        padding: 4px 8px;
-    }
+  .navLink {
+    white-space: nowrap;
+  }
 }

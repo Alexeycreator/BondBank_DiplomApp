@@ -4,9 +4,20 @@
     <meta charset="utf-8" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#12161c" />
     <meta name="description" content="BondBank Web App" />
     <title>BondBank</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("bondbank-theme");
+          var theme = saved === "light" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.setAttribute("data-bs-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <noscript>Для работы приложения необходимо включить JavaScript.</noscript>

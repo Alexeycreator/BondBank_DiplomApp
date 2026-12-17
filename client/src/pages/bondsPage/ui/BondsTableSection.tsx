@@ -23,6 +23,9 @@ interface BondsTableSectionProps {
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
+  sortValue?: string;
+  sortOptions?: { value: string; label: string }[];
+  onSortChange?: (value: string) => void;
 }
 
 const BondsTableSection = ({
@@ -44,6 +47,9 @@ const BondsTableSection = ({
   pageSize,
   onPageChange,
   onPageSizeChange,
+  sortValue,
+  sortOptions,
+  onSortChange,
 }: BondsTableSectionProps) => (
   <section className={styles.tableSection}>
     <div className={styles.tableHeader}>
@@ -61,6 +67,9 @@ const BondsTableSection = ({
       onReset={onResetSearch}
       availableTypes={availableTypes}
       serverError={searchError}
+      sortValue={sortValue}
+      sortOptions={sortOptions}
+      onSortChange={onSortChange}
     />
 
     <DataTable

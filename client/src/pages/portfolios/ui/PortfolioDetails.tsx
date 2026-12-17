@@ -192,15 +192,11 @@ const PortfolioDetails = ({
             <SearchFilters
               searchType={filterBondType}
               searchIsin={searchIsin}
-              onTypeChange={onFilterBondTypeChange}
-              onIsinChange={onSearchIsinChange}
+              onSearch={(type, isin) => {
+                onFilterBondTypeChange(type);
+                onSearchIsinChange(isin);
+              }}
               onReset={onResetFilters}
-              availableTypes={[
-                { value: "lse", label: "LSE (Любляна)" },
-                { value: "wb", label: "WB (Вена)" },
-                { value: "sg", label: "SG (Швейцария)" },
-                { value: "me", label: "ME (Москва)" },
-              ]}
             />
 
             <div className={styles.filteredCount}>

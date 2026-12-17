@@ -1,0 +1,26 @@
+.shell {
+  --sidebar-width: 260px;
+  min-height: 100vh;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-width: 0;
+  transition: margin-left 0.25s ease;
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 4vw, 40px);
+}
+
+@media (min-width: 1024px) {
+  .shellSidebarOpen .column {
+    margin-left: var(--sidebar-width);
+  }
+}
